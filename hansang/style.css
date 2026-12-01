@@ -313,3 +313,6 @@ html[data-rot="1"] #stage{inset:auto;top:0;left:0;width:var(--svh, 100vh);height
 .clock.low i{background:rgba(255,120,150,.55)}
 .clock.low b{animation:wiggle 1s ease-in-out infinite}
 .tlabel{display:block;font-size:var(--fs-s);color:var(--sub);margin-bottom:calc(var(--u) * -4)}
+.plist{margin:0 0 calc(var(--u) * 12);padding-left:1.1em;font-size:max(12px, calc(var(--u) * 13));line-height:1.5;color:var(--sub)}
+.plist li{margin-bottom:calc(var(--u) * 6)}
+.plist b{color:var(--cream)}

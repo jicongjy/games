@@ -3,6 +3,7 @@
 import { newGame, apply, viewFor, skipTurn, forfeit as forfeitGame } from '../../engine/rules.js';
 
 export const MAX_NAME = 10;
+const AID_RE = /^[A-Za-z0-9-]{8,40}$/; // 익명 사용 기록용 번호(이름·연락처와 무관한 임의 값)
 const ACTION_TYPES = new Set(['play', 'discard', 'draw']);
 export const TURN_CHOICES = [0, 20, 30, 45, 60]; // 턴 제한 시간(초). 0은 제한 없음
 export const GRACE_MS = 1000; // 통신 지연을 봐주는 여유
@@ -36,6 +37,9 @@ export function startGame(room, rng = Math.random) {
   room.status = 'playing';
   room.rematch = [false, false];
   room.skips = 0;
+  room.startedAt = Date.now(); // 판 길이 기록용
+  room.moves = 0; // 이번 판에서 둔 수
+  room.skipTotal = 0; // 이번 판에서 시간이 지나 넘어간 횟수
   armTimer(room, Date.now(), room.game.bonus.length ? INTRO_MS : 0);
 }
 
@@ -54,6 +58,7 @@ export function timeout(room, now = Date.now()) {
   if (!r.ok) return false;
   room.game = r.state;
   room.skipSeq = (room.skipSeq ?? 0) + 1;
+  room.skipTotal = (room.skipTotal ?? 0) + 1;
   room.skipSeat = seat;
   room.skips = (room.skips ?? 0) + 1;
   armTimer(room, now);
@@ -61,20 +66,22 @@ export function timeout(room, now = Date.now()) {
 }
 
 // courses는 방을 처음 만드는 사람(첫 입장)만 정할 수 있다.
-export function join(room, { token, name, courses, turnSeconds }, rng = Math.random) {
+export function join(room, { token, name, courses, turnSeconds, aid }, rng = Math.random) {
+  const cleanAid = typeof aid === 'string' && AID_RE.test(aid) ? aid : null;
   if (typeof token !== 'string' || token.length < 8 || token.length > 64) {
     return { ok: false, error: '잘못된 접속 정보입니다' };
   }
   const seat = room.players.findIndex((p) => p && p.token === token);
   if (seat >= 0) { // 같은 사람이 다시 접속
     room.players[seat].connected = true;
+    if (cleanAid) room.players[seat].aid = cleanAid;
     if (typeof name === 'string' && name.trim()) room.players[seat].name = cleanName(name, room.players[seat].name);
     return { ok: true, seat };
   }
   const free = room.players.findIndex((p) => !p);
   if (free < 0) return { ok: false, error: '방이 가득 찼어요' };
   if (free === 0) room.settings = { courses: courses === 6 ? 6 : 5, turnSeconds: TURN_CHOICES.includes(turnSeconds) ? turnSeconds : 0 };
-  room.players[free] = { token, name: cleanName(name, `요리사 ${free + 1}`), connected: true };
+  room.players[free] = { token, name: cleanName(name, `요리사 ${free + 1}`), connected: true, aid: cleanAid };
   if (room.players[0] && room.players[1] && !room.game) startGame(room, rng);
   return { ok: true, seat: free };
 }
@@ -95,6 +102,7 @@ export function act(room, seat, action) {
   if (!r.ok) return r;
   const turnBefore = room.game.turn;
   room.skips = 0;
+  room.moves = (room.moves ?? 0) + 1;
   room.game = r.state;
   if (room.game.over) room.status = 'over';
   if (room.game.turn !== turnBefore || room.status !== 'playing') armTimer(room);
