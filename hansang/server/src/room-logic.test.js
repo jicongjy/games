@@ -243,3 +243,17 @@ test('게임 끝내기: 시작 전에는 할 수 없다', () => {
   join(room, { token: T1, name: '지영' });
   assert.equal(forfeit(room, 0).ok, false);
 });
+
+test('익명 기록용: 번호는 형식이 맞을 때만 저장하고, 판마다 시작 시각과 수를 센다', () => {
+  const room = createRoom();
+  join(room, { token: T1, name: '지영', aid: 'aaaaaaaa-1111-2222-3333-444444444444' }, seeded(5));
+  join(room, { token: T2, name: '민수', aid: '<script>' }, seeded(5));
+  assert.equal(room.players[0].aid, 'aaaaaaaa-1111-2222-3333-444444444444');
+  assert.equal(room.players[1].aid, null); // 형식이 틀린 번호는 버린다
+  assert.ok(room.startedAt > 0);
+  assert.equal(room.moves, 0);
+  const a = legalActions(room.game, room.game.turn).find((x) => x.type === 'discard');
+  act(room, room.game.turn, a);
+  assert.equal(room.moves, 1);
+  assert.equal(room.skipTotal, 0);
+});

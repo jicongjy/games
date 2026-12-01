@@ -5,6 +5,7 @@ import {
 import { THEME, cardTitle, iconSvg, courseIcon, taskUi } from './cards-data.js';
 import { nightScene } from './scene.js';
 import { serverUrl } from './config.js';
+import { createAnalytics } from './analytics.js';
 import { makeTutorialGame, OPP_SCRIPTS, TUT_STEPS } from './tutorial.js';
 
 const PREFIX = 'hansang:';
@@ -13,6 +14,10 @@ const store = {
   set(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) { /* 저장 실패는 무시 */ } },
   del(k) { try { localStorage.removeItem(PREFIX + k); } catch (e) { /* 무시 */ } },
 };
+
+// 익명 사용 기록(analytics.js). 서버 주소 + /e 로 보낸다.
+const analytics = createAnalytics({ store, endpoint: () => { const u = serverUrl(); return u ? `${u.replace(/^ws/, 'http')}/e` : null; } });
+window.addEventListener('error', (e) => analytics.track('js_error', { msg: String(e.message || ''), src: String(e.filename || '').split('/').pop() }));
 
 const app = document.getElementById('app');
 const stage = document.getElementById('stage');
@@ -55,7 +60,7 @@ const draft = {}; // 입력 중인 값(화면이 다시 그려져도 유지)
 let seenClaims = {}; // 이미 알린 과제 달성
 let fresh = [null, null]; // 자리별로 방금 가져온 카드 id (다음에 카드를 낼 때까지 표시)
 
-function toast(msg) {
+function toast(msg, ms = 2800) {
   document.querySelector('.toast')?.remove();
   const el = document.createElement('div');
   el.className = 'toast';
@@ -63,7 +68,7 @@ function toast(msg) {
   el.textContent = msg;
   stage.appendChild(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 2800);
+  toastTimer = setTimeout(() => el.remove(), ms);
 }
 
 // ---------- 효과음 (소리 파일 없이 브라우저가 직접 만든다) ----------
@@ -214,6 +219,23 @@ function resumableRoom() {
   return code;
 }
 
+// 익명 사용 기록 안내와 끄기
+function privacyHtml() {
+  const on = analytics.enabled();
+  return `<div class="backdrop" data-act="close"></div>
+  <div class="panel privacy" role="dialog" aria-label="익명 사용 기록 안내">
+    <button class="x" data-act="close" aria-label="닫기">✕</button>
+    <h3>익명 사용 기록 안내</h3>
+    <p class="note" style="margin:0 0 calc(var(--u) * 8)">게임을 고쳐 가려고 아래만 익명으로 남겨요.</p>
+    <ul class="plist">
+      <li><b>남겨요</b>: 접속 횟수, 판을 시작하고 끝낸 방식(끝까지 / 끝내기), 판 길이, 폰·PC 구분, 어느 사이트에서 왔는지(사이트 이름만), 이 기기에 임의로 만든 익명 번호(재방문 횟수용)</li>
+      <li><b>남기지 않아요</b>: 이름, 방 코드, 이메일, 위치, 광고 ID</li>
+    </ul>
+    <button class="btn${on ? ' ghost' : ''}" data-act="toggle-analytics" aria-pressed="${on}">${on ? '기록 끄기' : '기록 켜기'}</button>
+    <p class="note" style="margin:calc(var(--u) * 8) 0 0">지금: ${on ? '켜짐' : '꺼짐'}. 끄면 이 기기의 익명 번호도 지워져요.</p>
+  </div>`;
+}
+
 function homeHtml() {
   const online = !!serverUrl();
   const resume = resumableRoom();
@@ -227,6 +249,7 @@ function homeHtml() {
         <button class="btn" data-act="go-online" ${online ? '' : 'disabled'}>온라인으로</button>
         <button class="btn ghost" data-act="go-local">한 기기에서</button>
         <button class="link" data-act="tut-start">처음이세요? 연습하기</button>
+        <button class="link" data-act="privacy">익명 사용 기록 안내</button>
       </div>
       ${online ? '' : '<p class="note">온라인 서버가 아직 설정되지 않았어요</p>'}
     </div>
@@ -686,6 +709,7 @@ function render() {
   else html = playHtml();
   // 규칙 창은 어느 화면에서나 열 수 있다 (대결 화면은 playHtml 안에서 처리)
   if (screen !== 'play' && sheet?.type === 'rules') html += rulesHtml();
+  if (screen === 'home' && sheet?.type === 'privacy') html += privacyHtml();
   if (screen === 'over' && sheet?.type === 'tasks') html += tasksSheetHtml(getCtx()); // 결과 화면에서 과제 칩을 누르면 과제 창
   if (askTut && screen === 'home') html += askTutHtml();
   app.innerHTML = html;
@@ -802,6 +826,7 @@ function startTutorial() {
   selected = null;
   seenClaims = {};
   tut = { game: makeTutorialGame(), step: 0, ret, busy: false, note: '', friend: false, ext: null };
+  analytics.track('tutorial_start');
   render();
 }
 
@@ -876,8 +901,8 @@ function tutorialClick(t) {
   const d = t.dataset;
   switch (d.act) {
     case 'tut-next': tut.step += 1; render(); return;
-    case 'tut-skip': exitTutorial(); return;
-    case 'tut-go': exitTutorial(); return;
+    case 'tut-skip': analytics.track('tutorial_end', { done: false, step: tut.step }); exitTutorial(); return;
+    case 'tut-go': analytics.track('tutorial_end', { done: true, step: tut.step }); exitTutorial(); return;
     case 'tut-again': tut = { ...tut, game: makeTutorialGame(), step: 0, busy: false, note: '', ext: null }; selected = null; render(); return;
     case 'tut-ext': tut.ext = 0; render(); return;
     case 'tut-ext-next': tut.ext += 1; render(); return;
@@ -930,6 +955,7 @@ function runPendingFly() {
 
 // ---------- 한 기기 모드 ----------
 function startLocal() {
+  analytics.track('local_start', { courses: courseCount, turn: turnSec });
   mode = 'local';
   game = newGame(Math.random, { courses: courseCount });
   localDeadline = null;
@@ -962,7 +988,7 @@ function actLocal(action) {
   else fresh[turnBefore] = null;
   selected = null;
   sheet = null;
-  if (game.over) { screen = 'over'; render(); return; }
+  if (game.over) { analytics.track('local_over'); screen = 'over'; render(); return; }
   if (game.turn !== turnBefore) { cover = true; localDeadline = null; }
   if (action.type === 'play' && movedCard) {
     const after = game.lanes[turnBefore][movedCard.course].length;
@@ -1003,7 +1029,7 @@ function openSocket() {
   ws.onopen = () => {
     net.connected = true;
     net.retry = 0;
-    ws.send(JSON.stringify({ t: 'join', name: net.name, token: net.token, courses: courseCount, turnSeconds: turnSec }));
+    ws.send(JSON.stringify({ t: 'join', name: net.name, token: net.token, courses: courseCount, turnSeconds: turnSec, aid: analytics.aid() }));
     clearInterval(net.ping);
     net.ping = setInterval(() => { if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
     render();
@@ -1021,6 +1047,7 @@ function openSocket() {
     render();
     const wait = Math.min(5000, 800 * 2 ** net.retry);
     net.retry += 1;
+    if (net.retry === 3) analytics.track('ws_fail', { n: net.retry });
     net.timer = setTimeout(openSocket, wait);
   };
 }
@@ -1132,15 +1159,16 @@ app.addEventListener('click', (e) => {
     case 'tut-ask-no': askTut = false; store.set('tutorial', '1'); render(); return;
     case 'home': screen = 'home'; sheet = null; render(); return;
     case 'go-local': screen = 'local-setup'; render(); return;
-    case 'go-online': net = null; screen = 'lobby'; render(); return;
+    case 'go-online': analytics.track('lobby_view'); net = null; screen = 'lobby'; render(); return;
     case 'start-local': {
       names = [document.getElementById('n0').value.trim() || '요리사 1', document.getElementById('n1').value.trim() || '요리사 2'];
       store.set('names', JSON.stringify(names));
       startLocal();
       return;
     }
-    case 'create-room': enterOnline(makeCode(), document.getElementById('oname').value.trim() || '요리사'); return;
+    case 'create-room': analytics.track('room_create_click', { courses: courseCount, turn: turnSec }); enterOnline(makeCode(), document.getElementById('oname').value.trim() || '요리사'); return;
     case 'join-room': {
+      analytics.track('room_join_click');
       const name = document.getElementById('oname').value.trim() || '요리사';
       const code = document.getElementById('ocode').value.trim().toUpperCase();
       if (!/^[A-Z2-9]{4,6}$/.test(code)) { toast('방 코드를 확인해 주세요'); return; }
@@ -1148,6 +1176,7 @@ app.addEventListener('click', (e) => {
       return;
     }
     case 'copy-link': {
+      analytics.track('link_copy');
       const link = d.link;
       if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => toast('초대 링크를 복사했어요'), () => toast(link));
       else toast(link);
@@ -1155,8 +1184,10 @@ app.addEventListener('click', (e) => {
     }
     case 'leave': leaveOnline(); return;
     case 'menu': sheet = { type: 'menu' }; render(); return;
-    case 'toggle-sound': sound.on = !sound.on; store.set('sound', sound.on ? '1' : '0'); if (sound.on) { beep(); haptic(); } render(); return;
-    case 'resume': { const c = resumableRoom(); if (c) enterOnline(c, store.get('oname')); return; }
+    case 'toggle-sound': sound.on = !sound.on; store.set('sound', sound.on ? '1' : '0'); analytics.track('sound_toggle', { on: sound.on }); if (sound.on) { beep(); haptic(); } render(); return;
+    case 'privacy': sheet = { type: 'privacy' }; render(); return;
+    case 'toggle-analytics': analytics.setEnabled(!analytics.enabled()); render(); return;
+    case 'resume': { analytics.track('resume_click'); const c = resumableRoom(); if (c) enterOnline(c, store.get('oname')); return; }
     case 'end': sheet = { type: 'end' }; render(); return;
     case 'end-yes': sheet = null; if (mode === 'online') sendOnline({ t: 'forfeit' }); render(); return;
     case 'reveal': cover = false; render(); return;
@@ -1200,6 +1231,15 @@ window.__hansang = {
 // 초대 링크(?room=CODE)로 들어오면 방 입장 화면으로
 (function boot() {
   const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  const refHost = () => { try { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); return h && h !== location.hostname ? h : ''; } catch (e) { return ''; } };
+  const invited = /^[A-Z2-9]{4,6}$/.test(code) && !!serverUrl();
+  analytics.track('session_start', { dev: window.matchMedia?.('(pointer: coarse)').matches ? 'm' : 'd', rot: rotatedStage() ? 1 : 0, ref: refHost(), inv: invited, ret: !!store.get('seen') });
+  store.set('seen', '1');
+  if (invited) analytics.track('invite_open');
+  if (analytics.enabled() && !store.get('noticed')) { // 처음 한 번 안내
+    store.set('noticed', '1');
+    setTimeout(() => toast('익명 사용 기록을 남겨요. 홈의 "익명 사용 기록 안내"에서 끌 수 있어요', 7000), 900);
+  }
   if (/^[A-Z2-9]{4,6}$/.test(code) && serverUrl()) {
     mode = 'online';
     const savedToken = store.get(`token:${code}`);
