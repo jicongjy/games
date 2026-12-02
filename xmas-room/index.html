@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>12월 24일이 끝나지 않는 집</title>
+<style>
+:root{--ink:#2b1b24;--cream:#fff4de;--wine:#8a2f3c;--gold:#ffd34d;--bg:#1d1420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--cream);font-family:"Galmuri11","DungGeunMo","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:880px;margin:0 auto;padding:12px 14px 24px}
+h1{font-size:19px;margin:4px 0 12px;text-align:center;color:var(--gold);letter-spacing:1px;text-shadow:2px 2px 0 #000}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.btn{border:3px solid var(--ink);background:#4a3350;color:var(--cream);padding:8px 14px;font-size:14px;cursor:pointer;min-height:42px;font-family:inherit;font-weight:700;box-shadow:0 4px 0 #000,inset 0 0 0 2px #7a5a82;border-radius:0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000,inset 0 0 0 2px #7a5a82}
+.btn.on{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #000,inset 0 0 0 2px #fff3b0}
+.btn:disabled{opacity:.4;cursor:default}
+#scene{position:relative;background:#000;border:4px solid #000;box-shadow:0 0 0 4px #7a5a82,0 0 0 8px #000}
+#scene canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:manipulation}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:700;color:#fff4de;text-shadow:1px 1px 0 #000,-1px 1px 0 #000;white-space:nowrap}
+#msg{min-height:52px;margin:16px 0 10px;padding:10px 12px;background:#2f2038;border:3px solid #000;box-shadow:inset 0 0 0 2px #7a5a82;font-size:15px;line-height:1.55}
+#inv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#d9c7a8;min-height:34px}
+.chip{background:var(--cream);color:var(--ink);padding:4px 10px;font-weight:700;border:2px solid #000;cursor:pointer}
+#ov{position:fixed;inset:0;background:rgba(10,6,12,.82);display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+#ov.show{display:flex}
+.card{background:var(--cream);color:var(--ink);border:4px solid #000;box-shadow:0 0 0 4px var(--gold),0 0 0 8px #000;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:18px;margin:8px}
+.card h2{margin:0 0 8px;font-size:18px;color:var(--wine)}
+.card p{line-height:1.6;margin:8px 0;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.card .btn{background:#fff;color:var(--ink);box-shadow:0 4px 0 #000,inset 0 0 0 2px #d9c7a8}
+.card .btn.pri{background:var(--wine);color:#fff;box-shadow:0 4px 0 #000,inset 0 0 0 2px #c4707c}
+.slot{width:56px;height:56px;border:3px dashed #8a6f4a;display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}
+.tag{padding:8px 12px;border:3px solid #000;background:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;box-shadow:0 3px 0 #000;color:var(--ink);border-radius:0}
+.tag.sel{background:var(--gold)}
+.tag:disabled{opacity:.35}
+.memo{background:#fffbe8;border:3px dashed #8a6f4a;padding:10px 12px;font-size:14px;line-height:1.7}
+.small{font-size:12px;color:#6b5a48}
+.shake{animation:sh .3s steps(4)}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.brick{width:84px;height:54px;border:4px solid #000;cursor:pointer;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35);border-radius:0}
+.px{image-rendering:pixelated;image-rendering:crisp-edges}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>12월 24일이 끝나지 않는 집</h1>
+  <div class="bar" id="timebar"></div>
+  <div id="scene"><canvas id="cv" width="200" height="125"></canvas><div id="labels"></div></div>
+  <div id="msg"></div>
+  <div id="inv"></div>
+  <div class="bar" style="margin-top:10px">
+    <button class="btn" id="hintBtn">힌트 보기</button>
+    <button class="btn" id="resetBtn">처음부터</button>
+  </div>
+</div>
+<div id="ov"><div class="card" id="card"></div></div>
+<script>
+const PREFIX='xmas-room:';
+const store={
+  get(k){try{return localStorage.getItem(PREFIX+k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(PREFIX+k,v)}catch(e){}},
+  del(k){try{localStorage.removeItem(PREFIX+k)}catch(e){}}
+};
+
+/* ===== 데이터 ===== */
+const TIMES=[['eve','저녁'],['mid','한밤'],['dawn','새벽']];
+const ORN={ // 장식 6종: 모양+색 모두 다름
+  A:{shape:'circle',color:'#d63a3a',name:'빨간 동그라미'},
+  B:{shape:'diamond',color:'#e6b450',name:'금빛 마름모'},
+  C:{shape:'tri',color:'#5fd07a',name:'초록 세모'},
+  D:{shape:'square',color:'#c9d2dc',name:'은빛 네모'},
+  E:{shape:'circle',color:'#3a74d6',name:'파란 동그라미'},
+  F:{shape:'diamond',color:'#d65a9c',name:'분홍 마름모'}
+};
+const TREE_ANS=['A','B','C','D'];
+const NAMES=['할머니','아빠','엄마','누나','막내'];
+const SEAT_ANS=['할머니','아빠','엄마','누나','막내'];
+const NOTE={도:{c:'#d63a3a',f:262,h:0},미:{c:'#e6c330',f:330,h:1},솔:{c:'#3a74d6',f:392,h:2}};
+const BRICK_ANS=['도','미','솔','미'];
+const HINTS={
+  tree:['저녁의 트리는 맨 나무다. 다른 시간의 트리는 어떻게 생겼을까?','한밤의 트리를 눌러 장식을 자세히 보자. 위에서 아래로 순서가 있다.','빨간 동그라미, 금빛 마름모, 초록 세모, 은빛 네모. 위에서 아래 순서다.'],
+  seats:['저녁에는 자리가 비어 있다. 한밤에 앉아 있던 사람들의 기록이 있을지도.','한밤에 식탁을 눌러 메모를 읽자. 자리 번호는 왼쪽부터 1~5번이다.','1번 할머니, 2번 아빠, 3번 엄마, 4번 누나, 5번 막내.'],
+  bricks:['서랍을 열면 소리가 나는 물건이 있다. 소리는 눈으로도 볼 수 있다.','오르골의 음표 색을 순서대로 기억하자. 벽난로는 식은 뒤에야 만질 수 있다.','새벽에 벽돌을 빨강, 노랑, 파랑, 노랑 순서로 누른다.'],
+  final:['별은 트리 꼭대기에, 오르골은 식탁에 어울린다.','가족이 다 앉은 식탁과 별이 켜진 트리가 필요하다.','별을 트리에 올리고, 식탁에서 오르골을 올려 놓자.']
+};
+const MSG0='크리스마스 이브 밤, 할머니 집에 막 도착했다. 문을 열자 어느새 저녁으로 돌아와 있다. 시계가 이상하다. 위의 버튼으로 시간을 옮겨 보자.';
+
+/* ===== 상태 ===== */
+function fresh(){return{time:'eve',deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,hints:{tree:0,seats:0,bricks:0,final:0},hintsUsed:0,msg:MSG0}}
+let S=fresh();
+try{const j=store.get('state');if(j){S=Object.assign(fresh(),JSON.parse(j));S.hints=Object.assign({tree:0,seats:0,bricks:0,final:0},S.hints)}}catch(e){S=fresh()}
+function save(){store.set('state',JSON.stringify(S))}
+function say(t){S.msg=t;document.getElementById('msg').textContent=t;save()}
+
+/* ===== 도트 그리기 (200x125 픽셀 캔버스를 확대해서 보여준다) ===== */
+const W=200,H=125,cv=document.getElementById('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function P(x,y,c){R(x,y,1,1,c)}
+function spr(map,x,y,pal){map.forEach((row,j)=>{for(let i=0;i<row.length;i++){const c=pal[row[i]];if(c)P(x+i,y+j,c)}})}
+const SH={
+  circle:['..ooo..','.oXXXo.','oXwXXXo','oXXXXXo','oXXXXXo','.oXXXo.','..ooo..'],
+  diamond:['...o...','..oXo..','.oXwXo.','oXXXXXo','.oXXXo.','..oXo..','...o...'],
+  tri:['...o...','..oXo..','..oXo..','.oXXXo.','.oXXXo.','oXXXXXo','ooooooo'],
+  square:['ooooooo','oXwXXXo','oXXXXXo','oXXXXXo','oXXXXXo','oXXXXXo','ooooooo']
+};
+const STAR=['...o...','..oXo..','ooXXXoo','oXXwXXo','.oXXXo.','.oXoXo.','.o...o.'];
+function ornShape(id,x,y){const o=ORN[id];spr(SH[o.shape],x-3,y-3,{X:o.color,w:'#fff',o:'#fff4de'})}
+const _urls={};
+function spriteURL(shape,color,scale){ // 모달에서 쓰는 도트 아이콘
+  const key=shape+color+scale;if(_urls[key])return _urls[key];
+  const c=document.createElement('canvas');c.width=7;c.height=7;const x=c.getContext('2d');
+  const pal={X:color,w:'#fff',o:'#2b1b24'};
+  SH[shape].forEach((row,j)=>{for(let i=0;i<7;i++){const k=pal[row[i]];if(k){x.fillStyle=k;x.fillRect(i,j,1,1)}}});
+  return _urls[key]=c.toDataURL();
+}
+function ornImg(id,size){const o=ORN[id];return`<img class="px" src="${spriteURL(o.shape,o.color,1)}" width="${size}" height="${size}" alt="${o.name}">`}
+function treeDecoVisible(){return S.deco||S.time!=='eve'}
+const PAL={
+  eve:{wall:'#e8b98a',dot:'#d9a373',wains:'#a8643f',floor:'#8a5a3c',floor2:'#7a4d33',skyA:'#f2a65a',skyB:'#e0704f'},
+  mid:{wall:'#4a4a7a',dot:'#3f3f6c',wains:'#2f2f55',floor:'#3a3052',floor2:'#31294a',skyA:'#1b2150',skyB:'#0e1236'},
+  dawn:{wall:'#d9d2c4',dot:'#c8c0b0',wains:'#a89a88',floor:'#9c7a5c',floor2:'#8c6c50',skyA:'#cfe6f5',skyB:'#eaf3f9'}
+};
+const HIT={clock:[106,1,14,14],tree:[56,36,38,56],fire:[6,44,44,46],drawer:[138,66,39,24],door:[180,31,19,60],table:[50,86,114,39]};
+const CHX=[62,84,106,128,150];
+function drawClock(t){
+  const cx=113,cy=8,r=7;
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=x*x+y*y;if(d<=r*r)P(cx+x,cy+y,d>(r-1)*(r-1)?'#5a3523':'#fff4de')}
+  const hand=(x2,y2,c)=>{const n=Math.max(Math.abs(x2-cx),Math.abs(y2-cy));for(let i=0;i<=n;i++)P(Math.round(cx+(x2-cx)*i/n),Math.round(cy+(y2-cy)*i/n),c)};
+  hand(113,3,'#8a2f3c');
+  if(t==='eve')hand(113,12,'#2b1b24');else if(t==='mid')hand(111,5,'#2b1b24');else hand(110,11,'#2b1b24');
+  P(cx,cy,'#2b1b24');
+}
+function drawWindow(t,f){
+  const pal=PAL[t];
+  R(93,14,41,34,'#5a3523');R(95,16,37,30,'#2b1b24');
+  for(let y=0;y<26;y++){const k=y/26;let c=k<.35?pal.skyA:k>.65?pal.skyB:((y%2)?pal.skyA:pal.skyB);R(97,18+y,33,1,c)}
+  if(t==='mid'){spr(['.ooo.','ooXo.','oXXo.','ooXX.','.ooo.'].map(r=>r.replace(/o/g,'X')),121,21,{X:'#fff6c8'});for(let i=0;i<6;i++)P(99+((i*13)%28),20+((i*7)%10),'#fff')}
+  if(t==='eve'){for(let i=0;i<3;i++)P(100+i*9,20+(i%2),'#ffe9b8')}
+  for(let i=0;i<9;i++){const x=97+((i*11+(f%3))%33),y=18+((i*9+f*2)%26);P(x,y,'#fff')}
+  R(112,18,3,28,'#5a3523');R(97,30,33,3,'#5a3523');R(91,48,45,3,'#7a4a2f');
+}
+function drawFire(t,f){
+  R(5,43,46,5,'#7a4a2f');R(5,43,46,1,'#a8683f');
+  R(8,48,40,42,'#9c5a44');
+  for(let r=0;r<10;r++){const y=48+r*4;R(8,y,40,1,'#c9a98a');for(let x=8+(r%2)*5;x<48;x+=10)R(x,y,1,4,'#c9a98a')}
+  R(16,58,24,32,'#1a0f12');R(15,58,1,32,'#5a3523');R(40,58,1,32,'#5a3523');
+  if(t==='eve'){
+    R(19,86,18,4,'#5a3523');
+    const base=[3,6,9,12,14,16,17,18,17,15,14,12,10,8,5,3];
+    base.forEach((b,i)=>{const h=Math.max(1,b+(((i+f)%3===0)?2:-1));R(20+i,86-h,1,h,'#d63a3a');if(h>4)R(20+i,86-(h-3),1,h-3,'#ff8a1f');if(i>4&&i<11&&h>8)R(20+i,86-(h-7),1,h-7,'#ffd34d')});
+  }else if(t==='mid'){
+    R(19,86,18,4,'#4a2e22');[[22,86],[27,85],[31,86],[34,87]].forEach(([x,y],i)=>P(x,y,(i+f)%2?'#ff8a1f':'#d63a3a'));
+  }else{
+    R(19,87,18,3,'#3b3b44');R(21,85,14,2,'#9a9aa3');P(24,85,'#c4c4cb');P(30,85,'#c4c4cb');P(27,84,'#9a9aa3');
+  }
+}
+function drawTree(f){
+  const cx=75,tiers=[[40,58,1,9,'#2f7a4a','#3d9460'],[54,74,4,14,'#2a6a43','#378556'],[70,90,7,19,'#235a39','#2f7249']];
+  R(cx-3,88,7,5,'#6a4326');
+  tiers.forEach(([y0,y1,h0,h1,col,lt])=>{
+    for(let y=y0;y<y1;y++){
+      const hw=Math.round(h0+(y-y0)*(h1-h0)/(y1-y0));
+      R(cx-hw,y,hw*2+1,1,col);
+      for(let x=cx-hw+1;x<cx+hw;x++)if((x+y)%5===0)P(x,y,lt);
+      P(cx-hw,y,'#123824');P(cx+hw,y,'#123824');
+    }
+    R(cx-h1,y1-1,h1*2+1,1,'#123824');
+  });
+  if(treeDecoVisible()){const ox=[76,72,79,73],oy=[52,63,74,84];TREE_ANS.forEach((id,i)=>ornShape(id,ox[i],oy[i]))}
+  if(S.starOn){
+    spr(STAR,cx-3,33,{X:'#ffd34d',w:'#fff',o:'#b87a1e'});
+    [[68,48],[82,50],[66,66],[85,70],[63,82],[88,84],[75,60],[70,78]].forEach(([x,y],i)=>P(x,y,(i+f)%2?'#fff6a8':'#ffd34d'));
+  }else P(cx,38,'#9a8a6a');
+}
+function drawDrawer(){
+  R(138,66,39,3,'#a8683f');R(140,69,35,21,'#7a4a2f');R(140,69,35,1,'#5a3523');
+  R(143,72,29,8,'#8d5a42');R(143,72,29,1,'#a8683f');R(143,71,29,1,'#3b2418');
+  if(S.drawer){R(143,80,29,2,'#1a0f12');R(143,82,29,7,'#8d5a42');R(143,82,29,1,'#a8683f')}else R(143,82,29,7,'#8d5a42');
+  R(155,75,5,2,'#ffd34d');R(155,85,5,2,'#ffd34d');
+  if(!S.drawer){R(156,83,3,1,'#2b1b24');R(155,84,5,3,'#e6b450');P(157,85,'#2b1b24')}
+}
+function drawDoor(){
+  R(179,30,21,61,'#4a1f18');R(181,32,17,58,'#8a3a2f');
+  R(184,36,11,16,'#a55244');R(184,56,11,28,'#a55244');R(184,36,11,1,'#c4705f');R(184,56,11,1,'#c4705f');
+  R(183,63,3,3,'#ffd34d');
+  if(S.ended){R(181,32,17,58,'#ffe9a8');R(181,32,5,58,'#8a3a2f')}
+}
+function drawTable(t,f){
+  CHX.forEach((x,i)=>{
+    R(x-5,88,10,14,'#7a4a2f');R(x-5,88,10,1,'#a8683f');R(x-5,88,1,14,'#5a3523');R(x+4,88,1,14,'#5a3523');
+    R(x-6,96,12,3,'#8d5a42');
+    if(t==='mid'&&i<4&&!S.seated){R(x-2,90,5,5,'#15102a');R(x-4,96,9,6,'#15102a')}
+  });
+  R(52,103,108,5,'#b5764a');R(52,103,108,1,'#d99a6c');R(52,108,108,2,'#7a4a2f');
+  R(56,110,5,14,'#6a4326');R(151,110,5,14,'#6a4326');
+  CHX.forEach(x=>R(x-5,104,10,2,'#fff'));
+  if(S.seated){
+    R(91,99,9,4,'#f5d6c6');R(91,99,9,2,'#fff');R(91,102,9,1,'#c98a94');R(95,95,1,4,'#fff');P(95,94-(f%2),'#ff8a1f');P(95,93-(f%2),'#ffd34d');
+  }
+  if(t==='mid'&&!S.seated){R(130,100,9,3,'#fffbe8');R(130,102,9,1,'#c9b890')}
+}
+function draw(){
+  const t=S.time,f=frame,pal=PAL[t];
+  R(0,0,W,90,pal.wall);
+  for(let y=4;y<90;y+=8)for(let x=((y/8)%2)*4;x<W;x+=8)P(x,y,pal.dot);
+  R(0,73,W,17,pal.wains);R(0,73,W,1,'#2b1b24');R(0,74,W,1,'#d9b48a');
+  for(let x=0;x<W;x+=20)R(x,76,1,12,'#2b1b24');
+  R(0,90,W,35,pal.floor);R(0,89,W,2,'#5a3523');
+  [96,103,111,119].forEach((y,i)=>{R(0,y,W,1,pal.floor2);for(let x=(i*37)%50;x<W;x+=50)R(x,y-6<90?90:y-6,1,6,pal.floor2)});
+  drawWindow(t,f);drawClock(t);drawFire(t,f);drawTree(f);drawDrawer();drawDoor();drawTable(t,f);
+  if(t==='mid'){ctx.fillStyle='rgba(10,10,40,.12)';ctx.fillRect(0,0,W,H)}
+}
+let frame=0;
+function drawLabels(){
+  const el=document.getElementById('labels');
+  el.innerHTML=S.seated?CHX.map((x,i)=>`<div class="lb" style="left:${x/W*100}%;top:${94/H*100}%">${SEAT_ANS[i]}</div>`).join(''):'';
+}
+function hitTest(e){
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  for(const k of ['clock','tree','fire','drawer','door','table']){const [a,b,w,h]=HIT[k];if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return k}
+  return null;
+}
+
+/* ===== 화면 갱신 ===== */
+function render(){
+  draw();drawLabels();
+  document.getElementById('timebar').innerHTML=TIMES.map(([k,n])=>`<button class="btn ${S.time===k?'on':''}" data-time="${k}">${n}</button>`).join('');
+  const chips=[];
+  if(S.key&&!S.drawer)chips.push('서랍 열쇠');
+  if(S.orgel)chips.push('오르골');
+  if(S.star&&!S.starOn)chips.push('별 장식');
+  document.getElementById('inv').innerHTML='<span>가진 물건:</span>'+(chips.length?chips.map(c=>`<span class="chip">${c}</span>`).join(''):'<span>없음</span>');
+  document.getElementById('msg').textContent=S.msg;
+  save();
+}
+function setTime(k){
+  if(S.ended)return;
+  if(S.time===k)return;
+  S.time=k;
+  const m={eve:'저녁이다. 벽난로 불이 활활 타고, 식탁은 막 차려졌다. 트리는 아직 맨 나무다.',mid:'한밤이다. 트리에 불빛이 반짝이고, 식탁에는 누군가 앉았던 흔적이 있다.',dawn:'새벽이다. 벽난로는 식어서 재만 남았고, 창밖에는 눈이 소복하다.'};
+  S.msg=m[k];render();
+}
+
+/* ===== 모달 ===== */
+const ov=document.getElementById('ov'),card=document.getElementById('card');
+function open(html){card.innerHTML=html+'<div class="row"><button class="btn" data-close="1">닫기</button></div>';ov.classList.add('show')}
+function close(){ov.classList.remove('show');card.innerHTML=''}
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.close)close()});
+
+let treeSlots=[];
+function treeModal(){
+  const t=S.time;
+  if(t!=='eve'){
+    let h=`<h2>트리</h2><p>${S.starOn?'꼭대기의 별이 환하게 빛난다.':'꼭대기만 비어 있다. 장식은 위에서 아래로 걸려 있다.'}</p><div class="row" style="justify-content:center">`;
+    TREE_ANS.forEach(id=>{h+=ornImg(id,50)});
+    h+=`</div><p class="small">위에서 아래 순서: ${TREE_ANS.map(id=>ORN[id].name).join(' → ')}</p>`;
+    h+=starButtons();
+    open(h);return;
+  }
+  if(S.deco){open(`<h2>트리</h2><p>저녁에 걸어 둔 장식이 반짝인다.</p>${starButtons()}`);return}
+  treeSlots=[];drawTreeEve();
+}
+function starButtons(){
+  if(S.star&&!S.starOn){
+    if(!S.deco)return `<p>별을 올리려 했지만, 저녁의 트리는 아직 맨 가지라서 걸 자리가 이어지지 않는다. 저녁에 장식부터 걸어야 한다.</p>`;
+    return `<div class="row"><button class="btn pri" data-act="starOn">별 올리기</button></div>`;
+  }
+  return '';
+}
+function drawTreeEve(){
+  const used=new Set(treeSlots);
+  let h=`<h2>맨 나무에 장식 걸기</h2><p>상자의 장식을 눌러 위에서부터 차례로 건다. (4개)</p><div class="row">`;
+  for(let i=0;i<4;i++){
+    const id=treeSlots[i];
+    h+=`<div class="slot" data-slot="${i}">${id?ornImg(id,40):`<span class="small">${i+1}</span>`}</div>`;
+  }
+  h+=`</div><p class="small">장식 상자</p><div class="row">`;
+  Object.keys(ORN).forEach(id=>{h+=`<button class="tag" data-orn="${id}" ${used.has(id)?'disabled':''}>${ornImg(id,34)}</button>`});
+  h+=`</div><p class="small">칸을 누르면 장식을 뺀다.</p>`;
+  open(h);
+}
+function treeCheck(){
+  if(treeSlots.length<4)return;
+  if(treeSlots.every((id,i)=>id===TREE_ANS[i])){
+    S.deco=true;S.key=true;close();
+    say('장식이 딱 맞게 걸리자 트리 밑에서 작은 열쇠가 반짝였다. 서랍 열쇠를 얻었다.');render();
+  }else{
+    card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),300);
+    treeSlots=[];drawTreeEve();
+    const p=card.querySelector('p');if(p)p.textContent='어딘가 어색하다. 장식이 도로 상자에 들어갔다. 다른 시간의 트리를 떠올려 보자.';
+  }
+}
+
+let seatState=[null,null,null,null,null],seatSel=null;
+function tableModal(){
+  const t=S.time;
+  if(S.seated){
+    let h=`<h2>식탁</h2><p>다섯 자리에 모두 이름표가 놓였다. 가운데 작은 케이크가 있다.</p>`;
+    if(S.orgel&&S.starOn){h+=`<div class="row"><button class="btn pri" data-act="finale">오르골 올려 놓기</button></div>`}
+    else if(S.orgel){h+=`<p class="small">오르골을 올리기엔 아직 이른 것 같다. 트리의 불빛이 켜지지 않았다.</p>`}
+    open(h);return;
+  }
+  if(t==='mid'){
+    open(`<h2>식탁 위 메모</h2><p>한밤의 식탁 위에 접힌 메모가 있다.</p><div class="memo"><b>오늘 밤 자리 메모</b><br>자리는 왼쪽부터 1~5번, 1번이 벽난로 쪽이다.<br>1. 1번은 할머니가 앉았다.<br>2. 아빠는 할머니 바로 옆에 앉았다.<br>3. 엄마는 아빠 바로 옆, 할머니 반대쪽에 앉았다.<br>4. 5번은 창가 자리다. 올해는 비어 있다.<br>5. 누나는 5번 자리 바로 옆에 앉았다.</div><p class="small">이 메모는 한밤에만 읽힌다.</p>`);return;
+  }
+  if(t==='dawn'){open(`<h2>식탁</h2><p>접시는 말끔히 치워져 있다. 새벽에는 알려 줄 것이 없다.</p>`);return}
+  seatState=[null,null,null,null,null];seatSel=null;drawSeats();
+}
+function drawSeats(){
+  const placed=new Set(seatState.filter(Boolean));
+  let h=`<h2>이름표 놓기</h2><p>이름표를 누르고, 놓을 자리를 누른다. 자리는 왼쪽부터 1~5번이다.</p><div class="row">`;
+  NAMES.forEach(n=>{h+=`<button class="tag ${seatSel===n?'sel':''}" data-name="${n}" ${placed.has(n)?'disabled':''}>${n}</button>`});
+  h+=`</div><div class="row">`;
+  seatState.forEach((n,i)=>{h+=`<button class="tag" data-seat="${i}" style="min-width:66px">${i+1}번<br><span class="small">${n||'비어 있음'}</span></button>`});
+  h+=`</div><p class="small">놓은 이름표를 다시 누르면 뺀다.</p>`;
+  open(h);
+}
+function seatCheck(){
+  if(seatState.some(x=>!x))return;
+  if(seatState.every((n,i)=>n===SEAT_ANS[i])){
+    S.seated=true;close();say('이름표가 모두 제자리를 찾자 식탁 한가운데 작은 케이크가 나타났다. 한밤의 빈 자리까지, 다섯 자리가 모였다.');render();
+  }else{
+    card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),300);
+    seatState=[null,null,null,null,null];seatSel=null;drawSeats();
+    const p=card.querySelector('p');if(p)p.textContent='이름표가 어색하게 놓여 도로 흩어졌다. 한밤에 누가 어디 앉았는지 다시 떠올려 보자.';
+  }
+}
+
+function drawerModal(){
+  if(S.drawer){open(`<h2>서랍장</h2><p>서랍은 비어 있다. 오르골은 이미 꺼냈다.</p>`);return}
+  if(!S.key){open(`<h2>서랍장</h2><p>작은 자물쇠가 걸려 있다. 열쇠가 필요하다.</p>`);return}
+  S.drawer=true;S.orgel=true;close();say('열쇠가 딱 맞았다. 서랍 안에서 낡은 오르골을 꺼냈다. 가진 물건에서 오르골을 눌러 소리를 들어 보자.');render();
+}
+function orgelURL(){
+  const c=document.createElement('canvas');c.width=64;c.height=30;const x=c.getContext('2d');
+  x.fillStyle='#fffbe8';x.fillRect(0,0,64,30);
+  x.fillStyle='#b9a07a';[8,14,20].forEach(y=>x.fillRect(2,y,60,1));
+  BRICK_ANS.forEach((n,i)=>{const d=NOTE[n],cx=10+i*14,cy=24-d.h*6;
+    SH.circle.forEach((row,j)=>{for(let k=0;k<7;k++){const ch=row[k];if(ch==='.')continue;x.fillStyle=ch==='o'?'#2b1b24':ch==='w'?'#fff':d.c;x.fillRect(cx-3+k,cy-3+j,1,1)}})});
+  return c.toDataURL();
+}
+function orgelModal(){
+  open(`<h2>오르골</h2><p>태엽을 감으면 네 번 소리가 난다. 음표 색과 높이를 기억해 두자.</p><img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><div class="row"><button class="btn pri" data-act="play">태엽 감기</button></div><p class="small">소리가 나지 않으면 음표만 보아도 된다.</p>`);
+}
+function playNotes(seq){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    window._ac=window._ac||new AC();const ac=window._ac;let t=ac.currentTime+.05;
+    seq.forEach(n=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=NOTE[n].f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.55);t+=.6});
+  }catch(e){}
+}
+
+let brickIn=[];
+function fireModal(){
+  if(S.time!=='dawn'){open(`<h2>벽난로</h2><p>${S.time==='eve'?'불이 활활 타고 있다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.'}</p>`);return}
+  if(S.star){open(`<h2>벽난로</h2><p>벽돌 하나가 빠져 있다. 별 장식을 꺼낸 자리다.</p>`);return}
+  brickIn=[];drawBricks();
+}
+function drawBricks(){
+  let h=`<h2>식은 벽난로</h2><p>재가 식어 만질 수 있다. 벽돌 세 개가 색을 띠고 있다. 네 번 눌러 보자.</p><div class="row">`;
+  [['도'],['미'],['솔']].forEach(([n])=>{h+=`<button class="brick" data-brick="${n}" style="background:${NOTE[n].c}" aria-label="${n}"></button>`});
+  h+=`</div><p class="small">누른 횟수: ${brickIn.length} / 4</p>`;
+  open(h);
+}
+function brickCheck(){
+  if(brickIn.length<4)return;
+  if(brickIn.every((n,i)=>n===BRICK_ANS[i])){
+    playNotes(BRICK_ANS);S.star=true;close();say('벽돌이 오르골과 같은 멜로디를 내자 벽 안쪽에서 별 장식이 굴러 나왔다. 별 장식을 얻었다.');render();
+  }else{
+    card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),300);
+    brickIn=[];drawBricks();
+    const p=card.querySelector('p');if(p)p.textContent='벽돌이 조용해졌다. 오르골의 음표 색 순서를 다시 확인해 보자.';
+  }
+}
+
+/* ===== 엔딩 ===== */
+function ending(){
+  S.ended=true;save();
+  const n=S.hintsUsed;const star=n===0?'★★★':n<=3?'★★☆':'★☆☆';
+  card.innerHTML=`<h2>소원이 이루어졌다</h2><p>케이크 옆에서 오르골이 조용히 울리자 트리의 별이 환하게 켜졌다. 그때, 현관문을 똑똑 두드리는 소리.</p><p>"다 같이 모였구나."</p><p>할머니의 오래된 소원이 풀리고, 12월 24일의 밤은 마침내 25일의 아침으로 넘어간다.</p><p><b>힌트 ${n}번 사용 · ${star}</b></p><div class="row"><button class="btn pri" data-act="restart">처음부터 다시</button></div><p class="small">메리 크리스마스.</p>`;
+  ov.classList.add('show');
+}
+
+/* ===== 힌트 ===== */
+function currentPuzzle(){
+  if(!S.deco)return'tree';
+  if(!S.seated)return'seats';
+  if(!S.star)return'bricks';
+  return'final';
+}
+function hint(){
+  if(S.ended)return;
+  const p=currentPuzzle(),lv=S.hints[p];
+  if(lv>=3){say('이 퍼즐의 힌트는 모두 보았다: '+HINTS[p][2]);return}
+  S.hints[p]=lv+1;S.hintsUsed++;
+  say(`힌트 ${lv+1}/3: ${HINTS[p][lv]}`);
+}
+
+/* ===== 입력 ===== */
+document.getElementById('timebar').addEventListener('click',e=>{const k=e.target.dataset.time;if(k)setTime(k)});
+document.getElementById('hintBtn').addEventListener('click',hint);
+document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('처음부터 다시 시작할까요?')){S=fresh();store.del('state');render()}});
+document.getElementById('inv').addEventListener('click',()=>{if(S.orgel&&!S.ended)orgelModal()});
+function onObj(o){
+  if(S.ended)return;
+  if(o==='clock'){const i=TIMES.findIndex(t=>t[0]===S.time);setTime(TIMES[(i+1)%3][0])}
+  else if(o==='tree')treeModal();
+  else if(o==='table')tableModal();
+  else if(o==='drawer')drawerModal();
+  else if(o==='fire')fireModal();
+  else if(o==='door')say(S.time==='eve'?'문은 굳게 닫혀 있다. 밖에서 눈 밟는 소리가 들린다.':'문은 열리지 않는다. 아직은 때가 아닌 것 같다.');
+}
+cv.addEventListener('click',e=>{const o=hitTest(e);if(o)onObj(o)});
+cv.addEventListener('pointermove',e=>{cv.style.cursor=hitTest(e)&&!S.ended?'pointer':'default'});
+card.addEventListener('click',e=>{
+  const d=e.target.closest('[data-orn],[data-slot],[data-name],[data-seat],[data-brick],[data-act]');if(!d)return;
+  if(d.dataset.orn){if(treeSlots.length<4){treeSlots.push(d.dataset.orn);drawTreeEve();treeCheck()}}
+  else if(d.dataset.slot!==undefined){const i=+d.dataset.slot;if(i<treeSlots.length){treeSlots.splice(i,1);drawTreeEve()}}
+  else if(d.dataset.name){seatSel=seatSel===d.dataset.name?null:d.dataset.name;drawSeats()}
+  else if(d.dataset.seat!==undefined){const i=+d.dataset.seat;if(seatState[i]){seatState[i]=null}else if(seatSel){seatState[i]=seatSel;seatSel=null}drawSeats();seatCheck()}
+  else if(d.dataset.brick){brickIn.push(d.dataset.brick);playNotes([d.dataset.brick]);drawBricks();brickCheck()}
+  else if(d.dataset.act==='play')playNotes(BRICK_ANS);
+  else if(d.dataset.act==='starOn'){S.starOn=true;close();say('별이 꼭대기에 걸리자 트리가 환하게 켜졌다. 이제 식탁에서 오르골만 올려 놓으면 될 것 같다.');render()}
+  else if(d.dataset.act==='finale')ending();
+  else if(d.dataset.act==='restart'){S=fresh();store.del('state');close();render()}
+});
+render();
+setInterval(()=>{frame++;draw()},450);
+if(S.ended)ending();
+</script>
+</body>
+</html>
