@@ -66,7 +66,7 @@ h1{font-size:19px;margin:4px 0 12px;text-align:center;color:var(--gold);letter-s
     <button class="btn" id="resetBtn">처음부터</button>
   </div>
 </div>
-<div id="intro"><div id="introTitle"></div><canvas id="introCv" width="120" height="70"></canvas><div id="introText"></div><div class="bar"><button class="btn on" id="introNext">다음</button><button class="btn" id="introSkip">건너뛰기</button></div></div>
+<div id="intro"><div id="introTitle"></div><canvas id="introCv" width="120" height="70"></canvas><div id="introText"></div><div id="introSave" class="small" style="display:none;color:#d9c7a8;width:min(92vw,520px)">지난번에 하던 게임이 저장되어 있어요. 인트로가 끝나면 이어서 합니다.</div><div class="bar"><button class="btn on" id="introNext">다음</button><button class="btn" id="introSkip">건너뛰기</button><button class="btn" id="introReset">처음부터 다시 하기</button></div></div>
 <div id="toast"></div>
 <div id="ov"><div class="card" id="card"></div></div>
 <script>
@@ -103,7 +103,7 @@ const MSG0='저녁의 거실이다. 벽시계를 누르거나 위 버튼으로 �
 /* ===== 상태 ===== */
 function fresh(){return{time:'eve',deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,hints:{tree:0,seats:0,bricks:0,final:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
 let S=fresh();
-try{const j=store.get('state');if(j){const o=JSON.parse(j);S=Object.assign(fresh(),o);S.hints=Object.assign({tree:0,seats:0,bricks:0,final:0},S.hints);if(o.intro===undefined)S.intro=true;if(!Array.isArray(S.notes))S.notes=[];if(!S.seen)S.seen={}}}catch(e){S=fresh()}
+try{const j=store.get('state');if(j){const o=JSON.parse(j);S=Object.assign(fresh(),o);S.hints=Object.assign({tree:0,seats:0,bricks:0,final:0},S.hints);if(!Array.isArray(S.notes))S.notes=[];if(!S.seen)S.seen={}}}catch(e){S=fresh()}
 function save(){store.set('state',JSON.stringify(S))}
 function say(t){S.msg=t;document.getElementById('msg').textContent=t;save()}
 
@@ -268,12 +268,12 @@ function render(){
   updateNoteBtn();
   save();
 }
+const TIMEMSG={eve:'저녁이다. 벽난로 불이 활활 타고, 식탁은 막 차려졌다. 트리는 아직 맨 나무다.',mid:'한밤이다. 트리에 불빛이 반짝이고, 식탁에는 누군가 앉았던 흔적이 있다.',dawn:'새벽이다. 벽난로는 식어서 재만 남았고, 창밖에는 눈이 소복하다.'};
 function setTime(k){
   if(S.ended)return;
   if(S.time===k)return;
   S.time=k;S.seen.clock=1;
-  const m={eve:'저녁이다. 벽난로 불이 활활 타고, 식탁은 막 차려졌다. 트리는 아직 맨 나무다.',mid:'한밤이다. 트리에 불빛이 반짝이고, 식탁에는 누군가 앉았던 흔적이 있다.',dawn:'새벽이다. 벽난로는 식어서 재만 남았고, 창밖에는 눈이 소복하다.'};
-  S.msg=m[k];render();
+  S.msg=TIMEMSG[k];render();
 }
 
 /* ===== 단서 노트 ===== */
@@ -520,6 +520,7 @@ function drawIntro(){
   [[68,18],[70,14],[69,11]].forEach(([x,y],i)=>IR(x+((f+i)%2),y-((f+i)%3),2,1,'#cfd3e0'));
   for(let i=0;i<28;i++){const x=(i*37+f*(1+i%3))%120,y=(i*23+f*(1+i%2)*2)%66;IR(x,y,1,1,'#fff')}
 }
+function hasProgress(){return S.time!=='eve'||S.deco||S.key||S.drawer||S.orgel||S.seated||S.star||S.starOn||S.hintsUsed>0}
 function showIntro(){
   introPage=0;document.getElementById('intro').classList.add('show');renderIntro();
 }
@@ -528,14 +529,17 @@ function renderIntro(){
   document.getElementById('introText').textContent=STORY[introPage];
   document.getElementById('introNext').textContent=introPage===STORY.length-1?'시작하기':'다음';
   document.getElementById('introSkip').style.display=introPage===STORY.length-1?'none':'';
+  document.getElementById('introReset').style.display=hasProgress()?'':'none';
+  document.getElementById('introSave').style.display=hasProgress()?'':'none';
   drawIntro();
 }
 function endIntro(){
   S.intro=true;document.getElementById('intro').classList.remove('show');
-  addNote('loop');say(MSG0);render();
+  addNote('loop');say(S.time==='eve'?MSG0:TIMEMSG[S.time]);render();
 }
 document.getElementById('introNext').addEventListener('click',()=>{if(introPage<STORY.length-1){introPage++;renderIntro()}else endIntro()});
 document.getElementById('introSkip').addEventListener('click',endIntro);
+document.getElementById('introReset').addEventListener('click',()=>{S=fresh();store.del('state');render();showIntro()});
 document.getElementById('noteBtn').addEventListener('click',()=>{if(!S.ended)notesModal()});
 render();
 setInterval(()=>{frame++;draw();if(!S.intro)drawIntro()},450);
