@@ -19,5 +19,12 @@
     "description": "마감 직전 식당에서 두 요리사가 같은 재료로 한 상을 차려내는 2인 카드게임. 링크 하나로 친구와 온라인 대결",
     "thumbnail": "hansang/og.png",
     "status": "공개"
+  },
+  {
+    "title": "12월 24일이 끝나지 않는 집",
+    "folder": "xmas-room",
+    "description": "끝나지 않는 크리스마스 이브, 저녁과 한밤과 새벽을 오가며 할머니 집의 소원을 푸는 도트 방탈출",
+    "thumbnail": "xmas-room/og.png",
+    "status": "공개"
   }
 ]
