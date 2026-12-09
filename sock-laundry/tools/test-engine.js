@@ -1,0 +1,158 @@
+// 규칙 시험: node tools/test-engine.js
+// 마지막에 자동 플레이로 난이도 숫자도 찍는다(방향 확인용이고 실제 난이도는 직접 해 봐야 안다).
+const assert = require('assert');
+const E = require('../js/engine.js');
+const D = require('../js/data.js');
+
+let passed = 0;
+function t(name, fn) { fn(); passed++; console.log('통과:', name); }
+function game(order, extra) { return E.newGame(Object.assign({ order: order, seed: 1 }, extra || {})); }
+function types(events) { return events.map(function (e) { return e.type; }).join(','); }
+
+t('같은 종류 두 개가 나오면 바로 접혀 동전이 된다', function () {
+  const g = game([0, 0, 1, 1]);
+  assert.strictEqual(types(E.take(g)), 'take,place');
+  const ev = E.take(g);
+  assert.strictEqual(types(ev), 'take,fold');
+  assert.strictEqual(g.coins, 10);
+  assert.strictEqual(g.table.filter(Boolean).length, 0);
+});
+
+t('연달아 접으면 콤보가 오르고 동전이 늘며, 안 접히는 양말이 끼면 콤보가 끊긴다', function () {
+  const g = game([0, 1, 2, 0, 1, 2, 3, 3]);
+  E.take(g); E.take(g); E.take(g);
+  E.take(g); E.take(g); E.take(g);
+  assert.strictEqual(g.maxCombo, 3);
+  assert.strictEqual(g.coins, 10 + 15 + 20);
+  E.take(g);
+  assert.strictEqual(g.streak, 0);
+});
+
+t('탁자가 꽉 차고 짝이 없으면 가장 오래된 양말이 외톨이 상자로 간다', function () {
+  const g = game([0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6]);
+  for (let i = 0; i < 6; i++) E.take(g);
+  const ev = E.take(g);
+  assert.strictEqual(types(ev), 'take,lost,place');
+  assert.strictEqual(ev[1].sock.kind, 0);
+  assert.strictEqual(ev[1].reason, 'overflow');
+  assert.strictEqual(g.lost.length, 1);
+  assert.strictEqual(g.table.filter(Boolean).length, 6);
+});
+
+t('종류가 탁자 칸 수 이하면 넘쳐서 잃는 양말이 없다(무작위 200번)', function () {
+  for (let seed = 1; seed <= 200; seed++) {
+    const g = E.newGame({ order: E.makeOrder(6, 12, seed), seed: seed });
+    while (!g.over) {
+      const ev = E.take(g);
+      assert.ok(!ev.some(function (e) { return e.type === 'lost' && e.reason === 'overflow'; }));
+    }
+  }
+});
+
+t('드럼이 비면 판이 끝나고 탁자에 남은 양말은 외톨이가 된다', function () {
+  const g = game([0, 1]);
+  E.take(g);
+  const ev = E.take(g);
+  assert.ok(g.over);
+  assert.strictEqual(g.lost.length, 2);
+  assert.strictEqual(ev[ev.length - 1].type, 'end');
+  assert.strictEqual(g.stars, 1);
+  assert.deepStrictEqual(E.take(g), []);
+});
+
+t('드럼 돌리기는 순서를 바꾸고 횟수가 제한된다', function () {
+  const g = game(E.makeOrder(8, 10, 3), { spins: 2 });
+  const before = g.drum.map(function (s) { return s.id; }).join();
+  assert.ok(E.spin(g));
+  assert.notStrictEqual(g.drum.map(function (s) { return s.id; }).join(), before);
+  assert.ok(E.spin(g));
+  assert.ok(!E.spin(g));
+  assert.strictEqual(g.drum.length, 20);
+});
+
+t('기본은 맨 앞 양말만 꺼낼 수 있고, pick을 3으로 하면 앞 3개 중에서 고른다', function () {
+  const a = game([0, 1, 2, 0, 1, 2]);
+  assert.deepStrictEqual(E.take(a, 2), []);
+  const b = game([0, 1, 2, 0, 1, 2], { pick: 3 });
+  const ev = E.take(b, 2);
+  assert.strictEqual(ev[0].sock.kind, 2);
+  assert.deepStrictEqual(E.take(b, 3), []);
+});
+
+t('첫 빨래 순서: 11켤레 중 10켤레를 접고 외톨이 둘, 콤보 최대 6', function () {
+  const g = game(D.CUSTOMERS.first.order, { spins: 0 });
+  let firstLostTake = -1, firstFoldTake = -1, firstCombo2 = -1;
+  while (!g.over) {
+    const ev = E.take(g);
+    if (firstLostTake < 0 && ev.some(function (e) { return e.type === 'lost'; })) firstLostTake = g.takes;
+    if (firstFoldTake < 0 && ev.some(function (e) { return e.type === 'fold'; })) firstFoldTake = g.takes;
+    if (firstCombo2 < 0 && ev.some(function (e) { return e.type === 'fold' && e.streak >= 2; })) firstCombo2 = g.takes;
+  }
+  assert.strictEqual(g.folded.length, 10);
+  assert.strictEqual(g.lost.length, 2);
+  assert.strictEqual(g.lost[0].kind, 4);
+  assert.strictEqual(g.lost[1].kind, 4);
+  assert.strictEqual(g.maxCombo, 6);
+  assert.strictEqual(firstFoldTake, 2);
+  assert.strictEqual(firstCombo2, 7);
+  assert.strictEqual(firstLostTake, 15);
+  assert.strictEqual(g.stars, 3);
+});
+
+t('양말 종류마다 보이는 모양이 겹치지 않는다', function () {
+  ['color', 'gray'].forEach(function (set) {
+    const n = set === 'gray' ? 10 : 12;
+    const seen = {};
+    for (let k = 0; k < n; k++) {
+      const s = D.sockStyle(k, set);
+      const key = s.color + '/' + s.pattern;
+      assert.ok(!seen[key], set + ' ' + k + ' 겹침');
+      seen[key] = 1;
+    }
+  });
+});
+
+console.log('\n' + passed + '개 통과\n');
+
+// ---- 자동 플레이(난이도 방향 확인) ----
+function play(order, policy, extra) {
+  const g = E.newGame(Object.assign({ order: order, seed: 5 }, extra));
+  while (!g.over) {
+    const act = policy(g);
+    if (act === 'spin') { E.spin(g); } else { E.take(g, act); }
+  }
+  return g;
+}
+const never = function () { return 0; };
+// 앞 세 개 중 탁자에 짝이 있는 양말이 하나도 없고 돌리기가 남았으면 돌린다
+const spinWhenBlind = function (g) {
+  const n = Math.min(g.opts.visible, g.drum.length);
+  const hit = [];
+  for (let i = 0; i < n; i++) {
+    if (g.table.some(function (s) { return s && s.kind === g.drum[i].kind; })) hit.push(i);
+  }
+  if (g.opts.pick === 1) {
+    if (hit.indexOf(0) >= 0) return 0;
+    const full = g.table.every(Boolean);
+    return (full && g.spinsLeft > 0) ? 'spin' : 0;
+  }
+  if (hit.length) return hit[0];
+  return g.spinsLeft > 0 && g.table.every(Boolean) ? 'spin' : 0;
+};
+
+function report(label, policy, extra, cfg) {
+  const N = 400;
+  let folded = 0, lost = 0, s1 = 0, s2 = 0, s3 = 0, combo = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    const g = play(E.makeOrder(cfg.kinds, cfg.pairs, seed), policy, Object.assign({ seed: seed }, extra));
+    folded += g.folded.length / g.totalPairs; lost += g.lost.length; combo += g.maxCombo;
+    if (g.stars === 1) s1++; else if (g.stars === 2) s2++; else s3++;
+  }
+  console.log(label + ': 접은 비율 ' + (folded / N * 100).toFixed(0) + '%, 평균 외톨이 ' + (lost / N).toFixed(1) + '개, 평균 최대 콤보 ' + (combo / N).toFixed(1) +
+    ', 별 1/2/3개 ' + [s1, s2, s3].map(function (x) { return (x / N * 100).toFixed(0) + '%'; }).join(' / '));
+}
+const st = D.CUSTOMERS.student;
+console.log('대학생 손님(' + st.pairs + '켤레, 종류 ' + st.kinds + ', 탁자 6칸) 자동 플레이 400판');
+report('맨 앞만, 돌리기 안 씀      ', never, { spins: 0 }, st);
+report('맨 앞만, 막히면 돌리기 3번 ', spinWhenBlind, { spins: 3 }, st);
+report('앞 3개 중 고르기(pick=3)   ', spinWhenBlind, { spins: 3, pick: 3 }, st);
