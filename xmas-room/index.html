@@ -15,6 +15,7 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 .btn{border:2px solid var(--line);background:var(--panel2);color:var(--cream);padding:6px 12px;font-size:14px;cursor:pointer;min-height:40px;font-family:inherit;box-shadow:inset 0 0 0 2px var(--rim),0 3px 0 var(--line);border-radius:0}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--rim),0 1px 0 var(--line)}
 .btn:disabled{opacity:.4;cursor:default}
+#intro .btn.on{background:var(--gold);color:var(--ink);box-shadow:inset 0 0 0 2px #fff3b0,0 3px 0 var(--line)}
 /* 위: 시간 */
 #timebar{flex:none;display:flex;gap:6px}
 .tbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 6px}
@@ -41,12 +42,16 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 /* 대사줄 */
 #msg{flex:none;height:76px;overflow-y:auto;padding:7px 10px;background:var(--panel);border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--rim);line-height:1.45}
 /* 아래: 가진 물건과 도구 */
+#msg .hrow{display:flex;gap:8px;margin-top:2px}
+#msg .hrow .btn{min-height:28px;padding:0 16px;box-shadow:inset 0 0 0 2px var(--rim),0 2px 0 var(--line)}
+#msg.ask{padding-top:5px;padding-bottom:5px}
 #dock{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 #inv{display:flex;gap:6px;min-width:0}
 .si{flex:0 1 40px;width:40px;height:40px;min-width:30px;display:flex;align-items:center;justify-content:center;background:#1b1424;border:2px solid var(--line);box-shadow:inset 0 0 0 2px #2c2140;padding:0}
 .si svg{width:24px;height:24px}
 .si.chip{cursor:pointer;background:var(--panel2);box-shadow:inset 0 0 0 2px var(--rim)}
 #btns{display:flex;gap:6px}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 .ibtn{width:40px;height:40px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;position:relative}
 .ibtn svg{width:22px;height:22px}
 .badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;line-height:12px;background:#d63a3a;color:#fff;font-size:12px;text-align:center;border:2px solid #000;padding:0 2px}
@@ -143,11 +148,51 @@ const HINTS={
 const MSG0='저녁의 거실이다. 반짝이는 곳을 눌러 보자.';
 
 /* ===== 상태 ===== */
-function fresh(){return{face:1,time:'eve',deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,hints:{tree:0,seats:0,bricks:0,final:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
-let S=fresh();
-try{const j=store.get('state');if(j){const o=JSON.parse(j);S=Object.assign(fresh(),o);S.hints=Object.assign({tree:0,seats:0,bricks:0,final:0},S.hints);if(!Array.isArray(S.notes))S.notes=[];if(!S.seen)S.seen={};if(![0,1,2].includes(S.face))S.face=1}}catch(e){S=fresh()}
+const SAVE_V=2; // 저장 구조 버전. 규칙이 크게 바뀔 때만 올린다(옛 저장은 지우지 않고 백업)
+function fresh(){return{v:SAVE_V,face:1,time:'eve',
+  deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,
+  // 재설계 M3에서 쓰는 칸(M2에서 구조만 준비): 병 소리, 시계 상자, 태엽, 외투, 이름표 배치와 한밤 결과, 케이크, 초
+  bottles:{lo:false,mid:false,hi:false},clockKey:false,wound:false,coat:false,seatPlaced:null,seatResult:null,cake:false,candles:false,candleLitAt:null,
+  hints:{tree:0,seats:0,bricks:0,final:0,wind:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
+function progressOf(s){return s.time!=='eve'||!!(s.deco||s.key||s.drawer||s.orgel||s.seated||s.star||s.starOn||s.hintsUsed>0)}
+let LEGACY=null; // 옛 저장이 있었을 때 인트로에서 한 번 알린다
+function loadState(){
+  const j=store.get('state');if(!j)return fresh();
+  let o;try{o=JSON.parse(j)}catch(e){o=null}
+  if(!o||typeof o!=='object'||Array.isArray(o)){store.set('backup:bad',j);return fresh()}
+  if(o.v===SAVE_V){
+    const f=fresh(),s=Object.assign(f,o);
+    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);
+    if(!Array.isArray(s.notes))s.notes=[];if(!s.seen||typeof s.seen!=='object')s.seen={};if(![0,1,2].includes(s.face))s.face=1;
+    return s;
+  }
+  store.set('backup:v'+(o.v||1),j); // 옛 버전이나 모르는 버전은 지우지 않고 백업만 남긴다
+  LEGACY={ver:o.v||1,progress:progressOf(o)};
+  return fresh();
+}
+let S=loadState();
 function save(){store.set('state',JSON.stringify(S))}
-function say(t){S.msg=t;document.getElementById('msg').textContent=t;save()}
+function say(t){S.msg=t;const m=document.getElementById('msg');m.classList.remove('ask');m.textContent=t;save()}
+
+/* ===== 시간 규칙 (규칙은 이 표 한 곳에서만 정한다) ===== */
+const RULES={
+  fire:t=>({eve:'blaze',mid:'embers',dawn:'cold'})[t],   // 불길, 잔불, 식음
+  fireTouchable:t=>t==='dawn',                            // 식은 뒤에만 벽난로 속에 들어간다
+  treeDecorated:t=>t!=='eve',                             // 한밤과 새벽의 트리에는 장식이 걸려 있다
+  treeLit:t=>t==='mid',                                   // 한밤에만 불빛이 켜진다
+  treeInfo:t=>t==='mid'?'shape':t==='dawn'?'color':null,  // [M3] 한밤에는 모양만, 새벽에는 색만 보인다
+  clockBoxOpen:t=>t==='mid',                              // [M3] 시계 상자는 한밤(자정)에만 열린다
+  windowFrost:t=>t==='dawn',                              // [M3] 새벽에는 창에 서리가 낀다
+  candleCanLight:t=>t==='eve',                            // [M3] 불은 저녁 벽난로에서만 옮긴다
+  candle:(litAt,t)=>litAt==='eve'?(t==='dawn'?'out':'lit'):'unlit', // [M3] 저녁에 켠 초는 한밤까지 타고 새벽에 꺼진다
+  seatResult:placed=>{                                    // [M3] 저녁에 놓은 이름표의 결과는 한밤에 보인다
+    const correct=SEAT_ANS.map((n,i)=>!!placed&&placed[i]===n);
+    return{correct,count:correct.filter(Boolean).length,all:correct.every(Boolean)};
+  }
+};
+function onTimeEnter(to){ // 시간이 바뀔 때 "다음 시간대에 나타나는 결과"를 정한다
+  if(to==='mid'&&S.seatPlaced){S.seatResult=RULES.seatResult(S.seatPlaced);if(S.seatResult.all)S.cake=true}
+}
 
 /* ===== 도트 그리기 (200x125 픽셀 캔버스를 확대해서 보여준다) ===== */
 const W=200,H=125,cv=document.getElementById('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
@@ -171,7 +216,7 @@ function spriteURL(shape,color,scale){ // 모달에서 쓰는 도트 아이콘
   return _urls[key]=c.toDataURL();
 }
 function ornImg(id,size){const o=ORN[id];return`<img class="px" src="${spriteURL(o.shape,o.color,1)}" width="${size}" height="${size}" alt="${o.name}">`}
-function treeDecoVisible(){return S.deco||S.time!=='eve'}
+function treeDecoVisible(){return S.deco||RULES.treeDecorated(S.time)}
 const PAL={
   eve:{wall:'#e8b98a',dot:'#d9a373',wains:'#a8643f',floor:'#8a5a3c',floor2:'#7a4d33',skyA:'#f2a65a',skyB:'#e0704f'},
   mid:{wall:'#4a4a7a',dot:'#3f3f6c',wains:'#2f2f55',floor:'#3a3052',floor2:'#31294a',skyA:'#1b2150',skyB:'#0e1236'},
@@ -343,7 +388,7 @@ function render(){
   if(S.orgel)items.push(['orgel','오르골']);
   if(S.star&&!S.starOn)items.push(['star','별 장식']);
   document.getElementById('inv').innerHTML=[0,1,2,3].map(n=>items[n]?`<button class="btn si chip" data-item="${items[n][0]}" aria-label="${items[n][1]}">${icon(items[n][0])}<span class="sr">${items[n][1]}</span></button>`:'<span class="si"></span>').join('');
-  document.getElementById('msg').textContent=S.msg;
+  const mm=document.getElementById('msg');mm.classList.remove('ask');mm.textContent=S.msg;
   updateNoteBtn();
   save();
 }
@@ -352,7 +397,7 @@ function setTime(k){
   if(S.ended)return;
   if(S.time===k)return;
   if(ov.classList.contains('show'))close();
-  S.time=k;S.seen.clock=1;
+  S.time=k;S.seen.clock=1;onTimeEnter(k);
   S.msg=TIMEMSG[k];render();
 }
 
@@ -505,7 +550,7 @@ function playNotes(seq){
 let brickIn=[];
 function fireModal(){
   addNote('fire');
-  if(S.time!=='dawn'){openZ(`<h2>벽난로</h2><p>${S.time==='eve'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.'}</p>`);return}
+  if(!RULES.fireTouchable(S.time)){openZ(`<h2>벽난로</h2><p>${RULES.fire(S.time)==='blaze'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.'}</p>`);return}
   if(S.star){openZ(`<h2>벽난로</h2><p>벽돌 하나가 빠져 있다. 별 장식을 꺼낸 자리다.</p>`);return}
   addNote('bricks');
   brickIn=[];drawBricks();
@@ -547,12 +592,24 @@ function hint(){
   const p=currentPuzzle(),lv=S.hints[p];
   if(lv>=3){say('이 퍼즐의 힌트는 모두 보았다: '+HINTS[p][2]);return}
   S.hints[p]=lv+1;S.hintsUsed++;
-  say(`힌트 ${lv+1}/3: ${HINTS[p][lv]}`+(lv===1?' (다음 힌트는 정답이다.)':''));
+  say(`힌트 ${lv+1}/3: ${HINTS[p][lv]}`);
 }
+// 힌트 버튼은 바로 힌트를 보여 주지 않고, 대사줄에서 한 번 확인한다(이미 본 힌트를 다시 볼 때는 확인 없음)
+function askHint(){
+  if(S.ended)return;
+  const p=currentPuzzle(),lv=S.hints[p];
+  if(lv>=3){hint();return}
+  const m=document.getElementById('msg');m.classList.add('ask');
+  m.innerHTML=`<div>${lv===2?'힌트 3/3은 정답이다. 볼까요?':`힌트 ${lv+1}/3을 볼까요?`}</div><div class="hrow"><button class="btn" id="hintYes">보기</button><button class="btn" id="hintNo">취소</button></div>`;
+}
+document.getElementById('msg').addEventListener('click',e=>{
+  if(e.target.closest('#hintYes'))hint();
+  else if(e.target.closest('#hintNo')){const m=document.getElementById('msg');m.classList.remove('ask');m.textContent=S.msg}
+});
 
 /* ===== 입력 ===== */
 document.getElementById('timebar').addEventListener('click',e=>{const b=e.target.closest('[data-time]');if(b)setTime(b.dataset.time)});
-document.getElementById('hintBtn').addEventListener('click',hint);
+document.getElementById('hintBtn').addEventListener('click',askHint);
 document.getElementById('hintBtn').innerHTML=icon('hint');document.getElementById('menuBtn').innerHTML=icon('menu');
 document.getElementById('menuBtn').addEventListener('click',()=>{if(S.ended)return;open('<h2>설정</h2><p>처음부터 다시 시작하면 지금까지의 진행과 단서 노트가 지워진다.</p><div class="row"><button class="btn pri" data-act="reset">처음부터 다시 시작</button></div>')});
 document.getElementById('inv').addEventListener('click',e=>{if(e.target.closest('[data-item="orgel"]')&&S.orgel&&!S.ended)orgelModal()});
@@ -578,8 +635,8 @@ card.addEventListener('click',e=>{
   else if(d.dataset.act==='play')playNotes(BRICK_ANS);
   else if(d.dataset.act==='starOn'){S.starOn=true;close();say('별이 꼭대기에 걸리자 트리에 불이 모두 들어왔다. 이제 식탁에 오르골을 올려놓으면 된다.');render()}
   else if(d.dataset.act==='finale')ending();
-  else if(d.dataset.act==='reset'){if(confirm('처음부터 다시 시작한다. 지금까지의 진행이 지워진다.')){close();S=fresh();store.del('state');render();showIntro()}}
-  else if(d.dataset.act==='restart'){S=fresh();store.del('state');close();render();showIntro()}
+  else if(d.dataset.act==='reset'){if(confirm('처음부터 다시 시작한다. 지금까지의 진행이 지워진다.')){close();S=fresh();LEGACY=null;store.del('state');render();showIntro()}}
+  else if(d.dataset.act==='restart'){S=fresh();LEGACY=null;store.del('state');close();render();showIntro()}
 });
 /* ===== 인트로 (동화풍) ===== */
 const STORY=[
@@ -608,7 +665,7 @@ function drawIntro(){
   [[68,18],[70,14],[69,11]].forEach(([x,y],i)=>IR(x+((f+i)%2),y-((f+i)%3),2,1,'#cfd3e0'));
   for(let i=0;i<28;i++){const x=(i*37+f*(1+i%3))%120,y=(i*23+f*(1+i%2)*2)%66;IR(x,y,1,1,'#fff')}
 }
-function hasProgress(){return S.time!=='eve'||S.deco||S.key||S.drawer||S.orgel||S.seated||S.star||S.starOn||S.hintsUsed>0}
+function hasProgress(){return progressOf(S)}
 function showIntro(){
   introPage=0;document.getElementById('intro').classList.add('show');renderIntro();
 }
@@ -618,16 +675,18 @@ function renderIntro(){
   document.getElementById('introNext').textContent=introPage===STORY.length-1?'시작하기':'다음';
   document.getElementById('introSkip').style.display=introPage===STORY.length-1?'none':'';
   document.getElementById('introReset').style.display=hasProgress()?'':'none';
-  document.getElementById('introSave').style.display=hasProgress()?'':'none';
+  const sv=document.getElementById('introSave'),lg=!!(LEGACY&&LEGACY.progress);
+  sv.textContent=lg?'지난번 게임은 규칙이 바뀌어 이어할 수 없어요. 처음부터 시작해요.':'지난번에 하던 게임이 저장되어 있어요. 인트로가 끝나면 이어서 합니다.';
+  sv.style.display=(hasProgress()||lg)?'':'none';
   drawIntro();
 }
 function endIntro(){
-  S.intro=true;document.getElementById('intro').classList.remove('show');
+  S.intro=true;LEGACY=null;document.getElementById('intro').classList.remove('show');
   addNote('loop');say(S.time==='eve'?MSG0:TIMEMSG[S.time]);render();
 }
 document.getElementById('introNext').addEventListener('click',()=>{if(introPage<STORY.length-1){introPage++;renderIntro()}else endIntro()});
 document.getElementById('introSkip').addEventListener('click',endIntro);
-document.getElementById('introReset').addEventListener('click',()=>{S=fresh();store.del('state');render();showIntro()});
+document.getElementById('introReset').addEventListener('click',()=>{S=fresh();LEGACY=null;store.del('state');render();showIntro()});
 document.getElementById('noteBtn').addEventListener('click',()=>{if(!S.ended)notesModal()});
 render();
 setInterval(()=>{frame++;draw();if(!S.intro)drawIntro()},450);
