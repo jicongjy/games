@@ -22,15 +22,17 @@
   }
 
   // 켤레 수만큼 짝을 만들고 섞는다. 켤레 i는 종류 i % kinds를 쓴다.
-  function makeOrder(kinds, pairs, seed) {
+  function makeOrder(kinds, pairs, seed, group) {
     const list = [];
-    for (let i = 0; i < pairs; i++) { list.push(i % kinds, i % kinds); }
+    group = group || 2;
+    for (let i = 0; i < pairs; i++) { for (let g = 0; g < group; g++) list.push(i % kinds); }
     return shuffle(list, rng(seed));
   }
 
-  // opts: order(양말 종류 배열), tableSize=6, spins=3, pick=1, visible=3, seed
+  // opts: order(양말 종류 배열), tableSize=6, spins=3, pick=1, visible=3, seed,
+  // group=한 세트를 이루는 양말 수(기본 2), smelly=냄새나는 종류 번호들(옆 칸 양말의 동전을 깎는다)
   function newGame(opts) {
-    const o = Object.assign({ tableSize: 6, spins: 3, pick: 1, visible: 3, seed: 1 }, opts);
+    const o = Object.assign({ tableSize: 6, spins: 3, pick: 1, visible: 3, seed: 1, group: 2, smelly: [] }, opts);
     let id = 0;
     return {
       opts: o,
@@ -47,7 +49,7 @@
       takes: 0,
       over: false,
       stars: 0,
-      totalPairs: Math.floor(o.order.length / 2)
+      totalPairs: Math.floor(o.order.length / o.group)
     };
   }
 
@@ -76,17 +78,29 @@
     sock.t = state.takes++;
     events.push({ type: 'take', sock: sock, idx: idx });
 
-    const m = state.table.findIndex(function (s) { return s && s.kind === sock.kind; });
-    if (m >= 0) {
-      const partner = state.table[m];
-      state.table[m] = null;
-      state.folded.push([partner, sock]);
+    const g = state.opts.group;
+    const same = [];
+    state.table.forEach(function (s, i) { if (s && s.kind === sock.kind) same.push(i); });
+    if (same.length >= g - 1) {
+      const m = same[0];
+      const set = [sock];
+      same.slice(0, g - 1).forEach(function (i) { set.push(state.table[i]); state.table[i] = null; });
+      state.folded.push(set);
       state.streak = state.lastFolded ? state.streak + 1 : 1;
       state.lastFolded = true;
       if (state.streak > state.maxCombo) state.maxCombo = state.streak;
-      const gain = 10 + 5 * (state.streak - 1);
+      // 냄새나는 양말이 옆 칸(위아래 좌우)에 있으면 칸마다 5코인씩 깎인다(최소 2)
+      const w = 3, row = Math.floor(m / w), col = m % w;
+      const nb = [];
+      if (col > 0) nb.push(m - 1);
+      if (col < w - 1) nb.push(m + 1);
+      if (row > 0) nb.push(m - w);
+      if (m + w < state.table.length) nb.push(m + w);
+      const smelly = nb.filter(function (i) { return state.table[i] && state.opts.smelly.indexOf(state.table[i].kind) >= 0; }).length;
+      const base = 10 * (g - 1) + 5 * (state.streak - 1);
+      const gain = Math.max(2, base - 5 * smelly);
       state.coins += gain;
-      events.push({ type: 'fold', kind: sock.kind, slot: m, streak: state.streak, gain: gain });
+      events.push({ type: 'fold', kind: sock.kind, slot: m, streak: state.streak, gain: gain, smelly: smelly });
     } else {
       state.streak = 0;
       state.lastFolded = false;

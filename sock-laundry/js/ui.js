@@ -67,7 +67,14 @@
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + (w / 40).toFixed(3) + ' ' + (h / 52).toFixed(3) + ')"' + (opts.opacity ? ' opacity="' + opts.opacity + '"' : '') + '>' +
       '<path d="' + SOCK + '" fill="' + st.color + '"/>' +
       '<path d="' + SOCK + '" fill="url(#p-' + st.pattern + ')"/>' +
-      '<path d="' + SOCK + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g>';
+      '<path d="' + SOCK + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      (game && game.opts.smelly.indexOf(kind) >= 0 ? stink() : '') + '</g>';
+  }
+
+  // 냄새 표시: 양말 위로 올라가는 초록 물결 세 줄
+  function stink() {
+    const l = function (x) { return '<path d="M' + x + ' 0 q-4 -4 0 -8 q4 -4 0 -8" fill="none" stroke="#3B9A55" stroke-width="2.6" stroke-linecap="round"/>'; };
+    return l(14) + l(21) + l(28);
   }
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -125,7 +132,7 @@
   }
 
   function goalLine() {
-    return customer.name + '   짝 ' + game.folded.length + ' / ' + game.totalPairs;
+    return customer.name + '   ' + (customer.unit || '짝') + ' ' + game.folded.length + ' / ' + game.totalPairs;
   }
 
   function machine() {
@@ -208,10 +215,21 @@
   function storySvg() {
     const p = story.panels[story.i], n = story.panels.length;
     let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(40, 40, 600, 340, CREAM, 16, 4);
-    s += p.howto ? howtoSvg(p) : (face(150, 190, 1.35, p.mood) + text(268, 128, 24, p.title, '') + text(268, 176, 19, p.lines.join('\n'), ''));
+    s += p.howto ? howtoSvg(p) : ((p.demo ? demoSvg(p.demo) : face(150, 190, 1.35, p.mood)) + text(268, 128, 24, p.title, '') + text(268, 176, 19, p.lines.join('\n'), ''));
     for (let i = 0; i < n; i++) s += '<circle cx="' + (340 + (i - (n - 1) / 2) * 18) + '" cy="354" r="5" fill="' + (i === story.i ? INK : BLUE) + '" stroke="' + INK + '" stroke-width="2"/>';
     s += btn('story-next', 500, 318, 120, 42, YELLOW, story.i === n - 1 ? (story.after === 'result' ? '결과 보기' : story.after === 'menu' ? '처음 화면' : '시작') : '다음', 18);
     if (story.i < n - 1) s += '<g data-act="story-skip" role="button" tabindex="0" aria-label="건너뛰기">' + text(60, 346, 14, '건너뛰기', '') + '</g>';
+    return s;
+  }
+
+  function demoSvg(kind) {
+    let s = '';
+    if (kind === 'smelly') {
+      s += sockSvg(0, 74, 150, 46, 60) + sockSvg(4, 140, 150, 46, 60) + text(130, 250, 14, '오른쪽이 냄새 양말', '', 'middle');
+    } else {
+      s += sockSvg(0, 62, 160, 40, 52) + sockSvg(0, 112, 160, 40, 52) + sockSvg(0, 162, 160, 40, 52);
+      s += text(132, 250, 14, '세 짝 → 한 세트', '', 'middle');
+    }
     return s;
   }
 
@@ -241,7 +259,7 @@
     let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(150, 40, 380, 340, CREAM, 14, 4);
     s += text(340, 84, 24, customer.name + ' 끝', '', 'middle');
     s += text(340, 128, 32, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), '', 'middle');
-    s += text(340, 166, 16, '개어 낸 짝 ' + g.folded.length + ' / ' + g.totalPairs + '     외톨이 ' + g.lost.length + '짝', '', 'middle');
+    s += text(340, 166, 16, '개어 낸 ' + (customer.unit || '짝') + ' ' + g.folded.length + ' / ' + g.totalPairs + '     외톨이 ' + g.lost.length + '짝', '', 'middle');
     s += text(340, 190, 16, '최대 콤보 ' + g.maxCombo + '     동전 ' + g.coins, '', 'middle');
     s += text(340, 222, 15, customer.after.join('\n'), '', 'middle');
     s += text(340, 300, 14, '지금까지 돌려준 양말 ' + returnedTotal() + '짝   외톨이 상자 ' + lostTotal() + '짝', '', 'middle');
@@ -297,8 +315,8 @@
 
   // ---------- 진행 ----------
   function newGameFor() {
-    const order = customer.order || E.makeOrder(customer.kinds, customer.pairs, Math.floor(Math.random() * 1e6));
-    game = E.newGame({ order: order, spins: customer.spins, pick: customer.tutorial ? 1 : PICK, seed: Math.floor(Math.random() * 1e6) });
+    const order = customer.order || E.makeOrder(customer.kinds, customer.pairs, Math.floor(Math.random() * 1e6), customer.group);
+    game = E.newGame({ order: order, spins: customer.spins, pick: customer.tutorial ? 1 : PICK, seed: Math.floor(Math.random() * 1e6), group: customer.group || 2, smelly: customer.smelly || [] });
     reveal = { coins: !customer.tutorial, combo: !customer.tutorial, lost: !customer.tutorial };
     seen = {}; fx = []; mood = 'smile'; guide = null;
   }
@@ -332,7 +350,8 @@
       if (e.type === 'take') { if (guide === 'front') guide = null; }
       if (e.type === 'fold') {
         const cx = 306 + (e.slot % 3) * 113 + 56, cy = 84 + Math.floor(e.slot / 3) * 100 + 50;
-        addFx(cx, cy, e.streak >= 2 ? '짝! 콤보 x' + e.streak : '짝! +' + e.gain);
+        addFx(cx, cy, (e.streak >= 2 ? '짝! 콤보 x' + e.streak : '짝! +' + e.gain) + (e.smelly ? ' 냄새 -' + 5 * e.smelly : ''));
+        if (e.smelly && !seen.smell) { seen.smell = 1; say(['으악, 냄새! 냄새 양말 옆에서\n개면 동전이 깎여. 자리를 잘 골라!']); }
         setMood('cheer');
         if (customer.tutorial) {
           if (!seen.fold) { seen.fold = 1; reveal.coins = true; say(['짝 완성! 같은 무늬 둘이\n모이면 개져서 동전이 돼.']); }
@@ -361,7 +380,8 @@
     if (game.stars > prev) progress.best[customer.id] = game.stars;
     if (customer.tutorial) progress.tutorialDone = true;
     if (progress.done.indexOf(customer.id) < 0) progress.done.push(customer.id);
-    if (game.folded.length >= (progress.bestFolded[customer.id] || 0)) { progress.bestFolded[customer.id] = game.folded.length; progress.lostBy[customer.id] = game.lost.length; }
+    const socksBack = game.folded.length * game.opts.group / 2; // 짝(두 짝=한 켤레) 단위로 센다
+    if (socksBack >= (progress.bestFolded[customer.id] || 0)) { progress.bestFolded[customer.id] = socksBack; progress.lostBy[customer.id] = game.lost.length; }
     saveProgress();
     guide = null;
     // 판이 끝나면 먼저 돌려주는 장면, 그다음 결과

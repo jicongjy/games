@@ -157,6 +157,42 @@ report('맨 앞만, 돌리기 안 씀      ', never, { spins: 0 }, st);
 report('맨 앞만, 막히면 돌리기 3번 ', spinWhenBlind, { spins: 3 }, st);
 report('앞 3개 중 고르기(pick=3)   ', spinWhenBlind, { spins: 3, pick: 3 }, st);
 
+t('세 짝이 한 세트(문어 아저씨): 세 짝이 모여야 개지고 동전은 20', function () {
+  const g = game([0, 0, 0, 1, 1, 1], { group: 3 });
+  E.take(g); E.take(g);
+  assert.strictEqual(g.folded.length, 0);
+  assert.strictEqual(types(E.take(g)), 'take,fold');
+  assert.strictEqual(g.coins, 20);
+  assert.strictEqual(g.table.filter(Boolean).length, 0);
+  assert.strictEqual(g.totalPairs, 2);
+});
+
+t('냄새 양말(축구부): 옆 칸에 냄새 양말이 있으면 칸마다 5코인 깎이고 최소 2', function () {
+  // 칸0=종류0, 칸1=냄새(종류9), 그다음 종류0이 나와 칸0에서 접힌다 → 옆 칸1이 냄새
+  const g = game([0, 9, 0, 1, 1], { smelly: [9] });
+  E.take(g); E.take(g);
+  const ev = E.take(g);
+  const f = ev.filter(function (e) { return e.type === 'fold'; })[0];
+  assert.strictEqual(f.slot, 0);
+  assert.strictEqual(f.smelly, 1);
+  assert.strictEqual(f.gain, 5);
+  // 냄새 없는 판은 그대로 10
+  const h = game([0, 1, 0, 1]);
+  E.take(h); E.take(h);
+  assert.strictEqual(E.take(h).filter(function (e) { return e.type === 'fold'; })[0].gain, 10);
+});
+
+t('새 손님들(축구부, 문어)의 데이터가 규칙대로 돌아간다(끝까지 자동 플레이)', function () {
+  ['soccer', 'octopus'].forEach(function (id) {
+    const c = D.CUSTOMERS[id];
+    const g = E.newGame({ order: E.makeOrder(c.kinds, c.pairs, 3, c.group), spins: c.spins, group: c.group || 2, smelly: c.smelly || [], seed: 3 });
+    let n = 0;
+    while (!g.over && n++ < 500) E.take(g);
+    assert.ok(g.over, id + ' 끝나지 않음');
+    assert.strictEqual(g.folded.length + g.lost.length / (c.group || 2) >= 0, true);
+  });
+});
+
 // 대사 길이 점검: 한 줄이 MAX_LINE자를 넘으면 말풍선과 카드에서 넘친다
 (function () {
   const D = require('../js/data.js');

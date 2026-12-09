@@ -11,6 +11,10 @@
 
   // 양말 종류 번호 하나가 색과 무늬 하나가 된다.
   function sockStyle(kind, set) {
+    if (set === 'soccer') {
+      if (kind < 4) return { color: COLORS[kind], pattern: 'stripe' };
+      return { color: ['#EFE9D8', '#7CC98A', '#FF9A3C', '#C9A6E8'][(kind - 4) % 4], pattern: 'check' };
+    }
     if (set === 'gray') return { color: GRAY, pattern: GRAY_PATTERNS[kind % GRAY_PATTERNS.length] };
     return { color: COLORS[kind % COLORS.length], pattern: kind < 6 ? 'stripe' : 'dot' };
   }
@@ -63,14 +67,57 @@
       ],
       start: ['무늬를 잘 봐!\n돌리기는 막힐 때 써.'],
       after: ['엄마가 사 준 양말을 다 섞어서', '빨았대. 나도 몇 짝은...', '아니, 아무 말도 안 할래.']
+    },
+    soccer: {
+      id: 'soccer',
+      name: '동네 축구부',
+      set: 'soccer',
+      pairs: 12,
+      kinds: 8,
+      spins: 3,
+      smelly: [4, 5, 6, 7],
+      next: 'octopus',
+      story: [
+        { mood: 'smile', title: '동네 축구부', lines: ['결승전 전날 밤이에요', '행운의 양말을 찾아야 해요'] },
+        { mood: 'oops', title: '문제가 하나 있어요', lines: ['양말 절반이 땀에 절어서', '냄새가 지독하대요'] },
+        { demo: 'smelly', title: '새 규칙', lines: ['냄새 양말(초록 물결) 옆 칸에서', '짝을 개면 동전이 깎여요'] }
+      ],
+      ending: [
+        { mood: 'cheer', title: '결승전 아침', lines: ['행운의 양말을 신은 축구부가', '운동장으로 달려가요'] },
+        { mood: 'oops', title: '통순이의 변명', lines: ['"그날은 배가 고팠어...', '냄새는 생각보다 괜찮았어"'] },
+        { mood: 'smile', title: '다음 손님', lines: ['문어 아저씨가 들어와요', '양말 바구니가 엄청 커요'] }
+      ],
+      start: ['초록 물결 양말은 냄새나.\n그 옆에서 개면 동전이 깎여.'],
+      after: ['행운의 양말 찾았다!', '이겼는지는 나도 몰라...']
+    },
+    octopus: {
+      id: 'octopus',
+      name: '문어 아저씨',
+      set: 'color',
+      pairs: 6,
+      kinds: 5,
+      group: 3,
+      unit: '세트',
+      spins: 3,
+      next: 'grandpa',
+      story: [
+        { mood: 'smile', title: '문어 아저씨', lines: ['다리가 많아서 양말도', '한 번에 여러 짝이에요'] },
+        { demo: 'group3', title: '새 규칙', lines: ['같은 양말 세 짝이 모여야', '한 세트로 개져요'] }
+      ],
+      ending: [
+        { mood: 'cheer', title: '세트로 포장', lines: ['문어 아저씨가 양말 세트를', '다리마다 하나씩 신어요'] },
+        { mood: 'oops', title: '통순이의 한마디', lines: ['"마지막 손님은 오래된 분이야.', '나, 말해야 할 게 있어"'] }
+      ],
+      start: ['같은 양말이 세 짝 모여야 개져.\n탁자는 여전히 6칸이야!'],
+      after: ['아저씨 양말은 정말 많았어.', '내가 삼킨 건 셋뿐이야...']
     }
   };
 
   // 아직 만들지 않은 다음 손님(예고만 한다)
   const COMING = {
-    soccer: { name: '동네 축구부', lines: ['동네 축구부 이야기는', '지금 만드는 중이에요'] }
+    grandpa: { name: '할아버지', lines: ['30년째 한 짝을 찾는 분이', '마지막 손님이에요. 준비 중!'] }
   };
-  const ACTS = ['first', 'student'];
+  const ACTS = ['first', 'student', 'soccer', 'octopus'];
 
   const api = { ACTS: ACTS, COMING: COMING, INK: INK, COLORS: COLORS, MAX_LINE: MAX_LINE, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
