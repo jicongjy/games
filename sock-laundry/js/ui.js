@@ -13,15 +13,21 @@
   const params = new URLSearchParams(location.search);
   const PICK = params.get('pick') === '3' ? 3 : 1;
 
-  let progress = { tutorialDone: false, best: {} };
+  let progress = { tutorialDone: false, best: {}, done: [], bestFolded: {}, lostBy: {} };
   try { progress = Object.assign(progress, JSON.parse(store.get('progress') || '{}')); } catch (e) {}
   if (!progress.best || typeof progress.best !== 'object') progress.best = {};
+  if (!Array.isArray(progress.done)) progress.done = [];
+  if (!progress.bestFolded || typeof progress.bestFolded !== 'object') progress.bestFolded = {};
+  if (!progress.lostBy || typeof progress.lostBy !== 'object') progress.lostBy = {};
+  function returnedTotal() { return Object.keys(progress.bestFolded).reduce(function (a, k) { return a + progress.bestFolded[k]; }, 0); }
+  function lostTotal() { return Object.keys(progress.lostBy).reduce(function (a, k) { return a + progress.lostBy[k]; }, 0); }
+  function nextAct() { for (let i = 0; i < D.ACTS.length; i++) if (progress.done.indexOf(D.ACTS[i]) < 0) return D.ACTS[i]; return null; }
   function saveProgress() { store.set('progress', JSON.stringify(progress)); }
 
   // ---------- 상태 ----------
   let screen = 'menu'; // story | play | result | menu
   let game = null, customer = D.CUSTOMERS.first;
-  let story = { panels: [], i: 0 };
+  let story = { panels: [], i: 0, after: 'play' };
   let reveal = { coins: false, combo: false, lost: false };
   let seen = {};
   let guide = null; // front | table | lost
@@ -204,7 +210,7 @@
     let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(40, 40, 600, 340, CREAM, 16, 4);
     s += p.howto ? howtoSvg(p) : (face(150, 190, 1.35, p.mood) + text(268, 128, 24, p.title, '') + text(268, 176, 19, p.lines.join('\n'), ''));
     for (let i = 0; i < n; i++) s += '<circle cx="' + (340 + (i - (n - 1) / 2) * 18) + '" cy="354" r="5" fill="' + (i === story.i ? INK : BLUE) + '" stroke="' + INK + '" stroke-width="2"/>';
-    s += btn('story-next', 500, 318, 120, 42, YELLOW, story.i === n - 1 ? '시작' : '다음', 18);
+    s += btn('story-next', 500, 318, 120, 42, YELLOW, story.i === n - 1 ? (story.after === 'result' ? '결과 보기' : story.after === 'menu' ? '처음 화면' : '시작') : '다음', 18);
     if (story.i < n - 1) s += '<g data-act="story-skip" role="button" tabindex="0" aria-label="건너뛰기">' + text(60, 346, 14, '건너뛰기', '') + '</g>';
     return s;
   }
@@ -237,10 +243,10 @@
     s += text(340, 128, 32, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), '', 'middle');
     s += text(340, 166, 16, '개어 낸 짝 ' + g.folded.length + ' / ' + g.totalPairs + '     외톨이 ' + g.lost.length + '짝', '', 'middle');
     s += text(340, 190, 16, '최대 콤보 ' + g.maxCombo + '     동전 ' + g.coins, '', 'middle');
-    s += text(340, 232, 15, customer.after.join('\n'), '', 'middle');
-    const first = customer.id === 'first';
+    s += text(340, 222, 15, customer.after.join('\n'), '', 'middle');
+    s += text(340, 300, 14, '지금까지 돌려준 양말 ' + returnedTotal() + '짝   외톨이 상자 ' + lostTotal() + '짝', '', 'middle');
     s += btn('again', 172, 318, 158, 44, YELLOW, '다시 하기', 18);
-    s += btn(first ? 'next-customer' : 'menu', 350, 318, 158, 44, PINK, first ? '다음 손님' : '손님 고르기', 18);
+    s += btn('next-customer', 350, 318, 158, 44, PINK, '다음 이야기', 18);
     return s;
   }
 
@@ -248,8 +254,10 @@
     let s = box(190, 60, 300, 300, CREAM, 14, 4);
     s += face(340, 130, 0.8, 'smile');
     s += text(340, 218, 22, '오늘 손님', '', 'middle');
-    s += btn('start-first', 220, 238, 240, 46, YELLOW, '첫날 빨래 (연습)', 18);
-    s += btn('start-student', 220, 298, 240, 46, PINK, '자취하는 대학생', 18);
+    const nx = nextAct();
+    s += btn('continue', 220, 236, 240, 46, YELLOW, nx && nx !== 'first' ? '이어서 하기' : (nx ? '시작하기' : '마지막 손님 다시'), 18);
+    s += btn('start-first', 220, 292, 240, 46, PINK, '처음부터', 18);
+    s += text(340, 354, 13, '돌려준 양말 ' + returnedTotal() + '짝   외톨이 상자 ' + lostTotal() + '짝', '', 'middle');
     return s;
   }
 
@@ -301,7 +309,7 @@
     newGameFor();
     clearTimeout(resultTimer);
     bubble = { text: '', queue: [], timer: null };
-    story = { panels: customer.story, i: 0 };
+    story = { panels: customer.story, i: 0, after: 'play' };
     screen = 'story';
     render();
   }
@@ -352,9 +360,15 @@
     const prev = progress.best[customer.id] || 0;
     if (game.stars > prev) progress.best[customer.id] = game.stars;
     if (customer.tutorial) progress.tutorialDone = true;
+    if (progress.done.indexOf(customer.id) < 0) progress.done.push(customer.id);
+    if (game.folded.length >= (progress.bestFolded[customer.id] || 0)) { progress.bestFolded[customer.id] = game.folded.length; progress.lostBy[customer.id] = game.lost.length; }
     saveProgress();
     guide = null;
-    resultTimer = setTimeout(function () { screen = 'result'; render(); }, 900);
+    // 판이 끝나면 먼저 돌려주는 장면, 그다음 결과
+    resultTimer = setTimeout(function () {
+      story = { panels: customer.ending, i: 0, after: 'result' };
+      screen = 'story'; render();
+    }, 900);
   }
 
   function doTake(idx) {
@@ -367,7 +381,10 @@
     else say([game.spinsLeft <= 0 ? '돌리기는 다 썼어.' : '돌릴 양말이 모자라.']);
   }
   function storyNext() {
-    if (story.i < story.panels.length - 1) { story.i++; render(); } else beginPlay();
+    if (story.i < story.panels.length - 1) { story.i++; render(); }
+    else if (story.after === 'result') { screen = 'result'; render(); }
+    else if (story.after === 'menu') { screen = 'menu'; render(); }
+    else beginPlay();
   }
 
   function act(el) {
@@ -376,12 +393,15 @@
     else if (a === 'spin') doSpin();
     else if (a === 'next') nextLine();
     else if (a === 'story-next') storyNext();
-    else if (a === 'story-skip') beginPlay();
+    else if (a === 'story-skip') { story.i = story.panels.length - 1; storyNext(); }
     else if (a === 'again') restart();
-    else if (a === 'next-customer') openCustomer('student');
+    else if (a === 'next-customer') {
+      if (D.CUSTOMERS[customer.next]) openCustomer(customer.next);
+      else { const c = D.COMING[customer.next] || { lines: ['다음 이야기는 만드는 중이에요'] }; story = { panels: [{ mood: 'smile', title: '다음 손님 ' + (c.name || ''), lines: c.lines }], i: 0, after: 'menu' }; screen = 'story'; render(); }
+    }
     else if (a === 'menu') { screen = 'menu'; render(); }
     else if (a === 'start-first') openCustomer('first');
-    else if (a === 'start-student') openCustomer('student');
+    else if (a === 'continue') openCustomer(nextAct() || D.ACTS[D.ACTS.length - 1]);
   }
 
   // 그림이 90ms마다 다시 그려져서 click 대신 pointerdown으로 받는다(누르는 사이에 그림이 바뀌면 click이 사라진다)
@@ -404,7 +424,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 
   // 시작: 연습을 마쳤으면 손님 고르기, 아니면 바로 첫 이야기
-  if (progress.tutorialDone) {
+  if (progress.done.length) {
     game = E.newGame({ order: [0, 0], spins: 0 });
     screen = 'menu';
     render();

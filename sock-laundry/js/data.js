@@ -34,6 +34,12 @@
         { mood: 'cheer', title: '부탁', lines: ['"은퇴하기 전에 다 돌려주고', '싶어. 짝 맞추는 걸 도와줘!"'] },
         { howto: true, title: '이렇게 해요' }
       ],
+      next: 'student',
+      ending: [
+        { mood: 'cheer', title: '첫 빨래 끝', lines: ['개어 낸 양말은 주인 이름표를', '달고 택배 상자로 갔어요'] },
+        { mood: 'oops', title: '통순이의 한숨', lines: ['"짝을 못 찾은 애들은 외톨이', '상자에 있어. 곧 찾아 줄게"'] },
+        { mood: 'smile', title: '다음 손님', lines: ['문 앞에 빨래 바구니를 든', '대학생이 서 있어요'] }
+      ],
       start: ['맨 앞 양말을 눌러서\n탁자에 올려 봐.'],
       after: ['첫 빨래 끝! 짝 못 찾은 양말 둘은', '외톨이 상자에 넣어 둘게. 미안...']
     },
@@ -49,12 +55,24 @@
         { mood: 'cheer', title: '이번 바구니', lines: ['양말이 전부 회색이에요', '무늬로만 구분해요!'] },
         { mood: 'smile', title: '새로 생긴 것', lines: ['드럼 돌리기로 순서를', '섞을 수 있어요. 세 번까지'] }
       ],
+      next: 'soccer',
+      ending: [
+        { mood: 'cheer', title: '택배 도착', lines: ['대학생이 양말 상자를 안고', '"엄마한테 안 혼나겠다!"'] },
+        { mood: 'oops', title: '통순이의 고백', lines: ['"사실 몇 짝은 내가 삼킨 지', '십 년이 넘었어... 미안"'] },
+        { mood: 'smile', title: '다음 손님', lines: ['쿵쿵쿵 발소리가 들려요', '동네 축구부가 왔어요'] }
+      ],
       start: ['무늬를 잘 봐!\n돌리기는 막힐 때 써.'],
       after: ['엄마가 사 준 양말을 다 섞어서', '빨았대. 나도 몇 짝은...', '아니, 아무 말도 안 할래.']
     }
   };
 
-  const api = { INK: INK, COLORS: COLORS, MAX_LINE: MAX_LINE, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
+  // 아직 만들지 않은 다음 손님(예고만 한다)
+  const COMING = {
+    soccer: { name: '동네 축구부', lines: ['동네 축구부 이야기는', '지금 만드는 중이에요'] }
+  };
+  const ACTS = ['first', 'student'];
+
+  const api = { ACTS: ACTS, COMING: COMING, INK: INK, COLORS: COLORS, MAX_LINE: MAX_LINE, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SockData = api;
 })(typeof window !== 'undefined' ? window : globalThis);

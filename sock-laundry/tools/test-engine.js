@@ -164,7 +164,7 @@ report('앞 3개 중 고르기(pick=3)   ', spinWhenBlind, { spins: 3, pick: 3 }
   const check = function (where, line) { if (String(line).length > D.MAX_LINE + 4) { bad++; console.log('  너무 긺(' + String(line).length + '자) ' + where + ': ' + line); } };
   Object.keys(D.CUSTOMERS).forEach(function (id) {
     const c = D.CUSTOMERS[id];
-    (c.story || []).forEach(function (p) { (p.lines || []).forEach(function (l) { check(id + ' story', l); }); });
+    (c.story || []).concat(c.ending || []).forEach(function (p) { (p.lines || []).forEach(function (l) { check(id + ' story', l); }); });
     (c.start || []).forEach(function (t) { t.split('\n').forEach(function (l) { check(id + ' start', l); }); });
     (c.after || []).forEach(function (l) { check(id + ' after', l); });
   });
