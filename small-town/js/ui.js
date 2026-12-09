@@ -241,7 +241,9 @@
     h += '</div></div>';
     h += '<div class="center">' + (save.ended ? '<button class="ghost small" data-a="ending">노트 맨 뒷장</button>' : '') +
       '<button class="ghost small" data-a="tutorial">튜토리얼 다시</button>' +
-      '<button class="ghost small" data-a="reset">처음부터 다시</button></div>';
+      '<button class="ghost small" data-a="reset">처음부터 다시</button></div>' +
+      '<div class="center"><button class="ghost small" data-a="logcopy">기록 복사 (' + ST.log.count() + '판)</button>' +
+      '<button class="ghost small" data-a="logclear">기록 지우기</button></div>';
     return h;
   }
 
@@ -1081,6 +1083,10 @@
     else if (V.name === 'ending') h = vEnding();
     app.className = V.name === 'work' ? 'v-days v-work ph-' + G.phase : 'v-' + V.name + (V.name === 'days' && G ? ' ph-' + G.phase : '');
     if (V.detail) h += detailHtml(V.detail);
+    if (V.logtext) h += '<div class="sheet" data-a="logclose"><div class="sheet-in" data-a="noop"><h2>플레이 기록</h2>' +
+      '<p class="muted">복사가 막혀 있어요. 아래 글을 모두 선택해서 복사해 주세요.</p>' +
+      '<textarea id="logbox" readonly rows="10" style="width:100%;font:12px/1.4 monospace;margin:8px 0">' + esc(V.logtext) + '</textarea>' +
+      '<button class="primary wide" data-a="logclose">닫기</button></div></div>';
     app.innerHTML = h;
 
     // 방금 얻은 것을 칸 위에 잠깐 띄운다
@@ -1131,6 +1137,7 @@
   }
   // 새 판을 편다. 튜토리얼이면 손에 들어오는 순서를 정해 둔다.
   function newBoard(bag) {
+    ST.log.attemptStart(Q.id, isTut(), Q.work ? 'work' : (Q.days ? 'days' : 'old'));
     if (Q.work) {
       G = ST.work.newGame(Q, (Date.now() % 100000) + 1, isTut() ? [] : eqRelics());
       tut = isTut() ? { pre: 0, ack: false, gack: false, errClosed: false } : null; hist = []; sel = null; fx = null;
@@ -1161,6 +1168,7 @@
   function tutDone() {
     if (save.tut) return false;
     save.tut = true;
+    ST.log.event('tut_done');
     ST.TUTOR.quest.rewards.forEach(function (rw) { if (rw.p) save.coll[rw.p] = (save.coll[rw.p] || 0) + 1; });
     persist();
     return true;
@@ -1173,6 +1181,7 @@
 
   function judge() {
     var ev = Q.work ? ST.work.evaluate(G, Q) : (Q.days ? ST.days.evaluate(G, Q) : ST.evaluate(G, Q));
+    ST.log.attemptEnd('judged', ev);
     if (isTut()) {
       result = { tutres: true, ev: ev, first: tutDone() };
       go('result');
@@ -1215,6 +1224,7 @@
     begin: function () {
       var v = (document.getElementById('nm').value || '').trim() || '손주';
       save = fresh(v); persist();
+      ST.log.event('new_game');
       startTut();
     },
     pronext: function () { V.i = Math.min(V.i + 1, ST.TEXT.prologue.length - 1); render(); window.scrollTo(0, 0); },
@@ -1322,10 +1332,31 @@
     rwreroll: function () { ST.days.reroll(G); render(); },
     tutskip: function () {
       if (!window.confirm('튜토리얼을 건너뛸까요? 선물(집 조각)은 그대로 받아요.')) return;
-      tutDone(); Q = ST.QUESTS[0]; go('intro', { i: 0 });
+      ST.log.event('tut_skip'); ST.log.attemptEnd('tut_skip'); tutDone(); Q = ST.QUESTS[0]; go('intro', { i: 0 });
     },
     tutout: function () {
       if (result && result.first) { Q = ST.QUESTS[0]; go('intro', { i: 0 }); } else go('map');
+    },
+    // 플레이 기록(기기 안에만 저장). 관찰 때 지인의 기록을 받아 오는 용도다
+    logcopy: function () {
+      var text = ST.log.exportText();
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        if (ok) window.alert('기록을 복사했어요. 메모장이나 메시지에 붙여 넣어 주세요.');
+        else { V.logtext = text; render(); var box = document.getElementById('logbox'); if (box) { box.focus(); box.select(); } }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { window.alert('기록을 복사했어요. 메모장이나 메시지에 붙여 넣어 주세요.'); }, fallback);
+      } else fallback();
+    },
+    logclose: function () { V.logtext = null; render(); },
+    logclear: function () {
+      if (window.confirm('이 기기에 쌓인 플레이 기록을 지울까요? 게임 저장(조각, 별)은 그대로예요.')) { ST.log.clear(); render(); }
     },
     ending: function () { go('ending'); },
     tip: function () { V.tip = !V.tip; render(); },
@@ -1343,6 +1374,7 @@
     reset: function () {
       if (window.confirm('모은 조각과 별이 전부 사라져요. 정말 처음부터 다시 할까요?')) {
         try { localStorage.removeItem(KEY); } catch (e) {}
+        ST.log.event('reset');
         save = null; go('start', { i: 0 });
       }
     },
@@ -1408,7 +1440,7 @@
     },
     judge: function () { judge(); },
     quit: function () {
-      if (window.confirm('이 판을 그만두고 마을로 돌아갈까요?')) go('map');
+      if (window.confirm('이 판을 그만두고 마을로 돌아갈까요?')) { ST.log.attemptEnd('quit'); go('map'); }
     },
     // 보상 고르기: 눌러서 고르고, 다시 누르면 뺀다. 하나만 고를 때는 다른 것을 누르면 바뀐다
     take: function (d) {
@@ -1448,7 +1480,7 @@
     var t = e.target.closest('[data-a]');
     if (!t || t.disabled) return;
     var f = ACT[t.dataset.a];
-    if (f) f(t.dataset);
+    if (f) { ST.log.act(t.dataset.a); f(t.dataset); }
   });
   app.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.id === 'nm') ACT.begin();
