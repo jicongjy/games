@@ -3,8 +3,8 @@
   'use strict';
   const E = window.SockEngine;
   const D = window.SockData;
-  const INK = D.INK, CREAM = '#EFE9D8', BLUE = '#7F9EF5', ORANGE = '#FF4B0F';
-  const CARD_COLORS = ['#F5C842', '#F29BBE', '#C9A6E8', CREAM];
+  const INK = D.INK, CREAM = '#EFE9D8', BLUE = '#7F9EF5', ORANGE = '#FF4B0F', YELLOW = '#F5C842', PINK = '#F29BBE';
+  const CARD_COLORS = [YELLOW, PINK, '#C9A6E8', CREAM];
 
   const store = {
     get: function (k) { try { return localStorage.getItem('sock-laundry:' + k); } catch (e) { return null; } },
@@ -18,11 +18,13 @@
   if (!progress.best || typeof progress.best !== 'object') progress.best = {};
   function saveProgress() { store.set('progress', JSON.stringify(progress)); }
 
-  // 화면 상태
-  let screen = 'play'; // play | result | menu
-  let game = null, customer = null;
+  // ---------- 상태 ----------
+  let screen = 'menu'; // story | play | result | menu
+  let game = null, customer = D.CUSTOMERS.first;
+  let story = { panels: [], i: 0 };
   let reveal = { coins: false, combo: false, lost: false };
   let seen = {};
+  let guide = null; // front | table | lost
   let bubble = { text: '', queue: [], timer: null };
   let fx = [];
   let mood = 'smile';
@@ -56,88 +58,101 @@
   function sockSvg(kind, x, y, w, h, opts) {
     opts = opts || {};
     const st = D.sockStyle(kind, customer.set);
-    const sx = w / 40, sy = h / 52;
-    return '<g transform="translate(' + x + ' ' + y + ') scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ')"' + (opts.opacity ? ' opacity="' + opts.opacity + '"' : '') + '>' +
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + (w / 40).toFixed(3) + ' ' + (h / 52).toFixed(3) + ')"' + (opts.opacity ? ' opacity="' + opts.opacity + '"' : '') + '>' +
       '<path d="' + SOCK + '" fill="' + st.color + '"/>' +
       '<path d="' + SOCK + '" fill="url(#p-' + st.pattern + ')"/>' +
       '<path d="' + SOCK + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g>';
   }
 
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // 여러 줄 글자. 줄 간격은 글자 크기의 1.3배로 고정한다.
   function text(x, y, size, str, cls, anchor) {
     const lines = String(str).split('\n');
     let out = '';
     for (let i = 0; i < lines.length; i++) {
-      out += '<text class="t ' + (cls || '') + '" x="' + x + '" y="' + (y + i * size * 1.25) + '" font-size="' + size + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(lines[i]) + '</text>';
+      out += '<text class="t ' + (cls || '') + '" x="' + x + '" y="' + (y + i * size * 1.3) + '" font-size="' + size + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(lines[i]) + '</text>';
     }
     return out;
   }
-  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function box(x, y, w, h, fill, r, sw) {
+    return '<g filter="url(#wob)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 8) + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="' + (sw || 4) + '"/></g>';
+  }
 
   function btn(act, x, y, w, h, fill, label, size) {
     return '<g data-act="' + act + '" role="button" tabindex="0" aria-label="' + esc(label) + '">' +
-      '<g filter="url(#wob)"><rect class="btn" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + fill + '" stroke="' + INK + '" stroke-width="4"/></g>' +
-      text(x + w / 2, y + h / 2 + size * 0.35, size, label, '', 'middle') + '</g>';
+      box(x, y, w, h, fill, 8, 4) + text(x + w / 2, y + h / 2 + size * 0.34, size, label, '', 'middle') + '</g>';
   }
 
-  // ---------- 화면 ----------
+  // 통순이 얼굴. 둥근 창에 점 눈과 입. k는 크기 배율.
+  function face(cx, cy, k, m) {
+    const mo = m === 'cheer' ? '<path d="M' + (cx - 29 * k) + ' ' + (cy + 12 * k) + ' Q' + cx + ' ' + (cy + 46 * k) + ' ' + (cx + 29 * k) + ' ' + (cy + 12 * k) + ' Z" fill="' + INK + '"/>'
+      : m === 'oops' ? '<path d="M' + (cx - 23 * k) + ' ' + (cy + 26 * k) + ' Q' + cx + ' ' + (cy + 8 * k) + ' ' + (cx + 25 * k) + ' ' + (cy + 26 * k) + '" fill="none"/>'
+      : '<path d="M' + (cx - 27 * k) + ' ' + (cy + 14 * k) + ' Q' + cx + ' ' + (cy + 38 * k) + ' ' + (cx + 27 * k) + ' ' + (cy + 14 * k) + '" fill="none"/>';
+    return '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (52 * k) + '" fill="' + BLUE + '"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (40 * k) + '" fill="' + CREAM + '" stroke-width="3"/>' +
+      '<circle cx="' + (cx - 17 * k) + '" cy="' + (cy - 8 * k) + '" r="' + (5 * k) + '" fill="' + INK + '"/><circle cx="' + (cx + 17 * k) + '" cy="' + (cy - 8 * k) + '" r="' + (5 * k) + '" fill="' + INK + '"/>' + mo + '</g>';
+  }
+
+  // 깜박이는 안내 테두리
+  function ring(x, y, w, h) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="none" stroke="' + YELLOW + '" stroke-width="5" stroke-dasharray="10 6" pointer-events="none">' +
+      '<animate attributeName="stroke-opacity" values="1;0.25;1" dur="1.1s" repeatCount="indefinite"/></rect>';
+  }
+
+  // ---------- 화면 배치 (viewBox 680x420) ----------
+  // 머리글 0~76 | 세탁기 x26~276, y84~404 | 탁자 x306~645, y84~284 | 외톨이 상자 x306~650, y306~404
   function render() {
     let s = '<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="통순이 세탁소">' + defs();
     s += '<rect width="680" height="420" fill="' + ORANGE + '"/>';
-    s += text(26, 44, 28, '통순이 세탁소', 'cream');
-    if (customer) s += text(26, 60, 13, customer.name, 'cream');
-    s += machine() + table() + lostBox() + bubbleSvg() + fxSvg();
+    if (screen === 'play' || screen === 'result') {
+      s += text(26, 38, 26, '통순이 세탁소', 'cream');
+      s += text(26, 62, 15, goalLine(), 'cream');
+      s += machine() + table() + lostBox() + guideSvg() + bubbleSvg() + fxSvg();
+    }
+    if (screen === 'story') s += storySvg();
     if (screen === 'result') s += resultSvg();
     if (screen === 'menu') s += menuSvg();
     s += '</svg>';
     stage.innerHTML = s;
   }
 
-  function mouth() {
-    if (mood === 'cheer') return '<path d="M122 190 Q151 224 180 190 Z" fill="' + INK + '"/>';
-    if (mood === 'oops') return '<path d="M126 204 Q151 188 176 204" fill="none"/>';
-    return '<path d="M124 192 Q151 214 178 192" fill="none"/>';
+  function goalLine() {
+    return customer.name + '   짝 ' + game.folded.length + ' / ' + game.totalPairs;
   }
 
   function machine() {
-    let s = '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">';
-    s += '<rect x="26" y="70" width="250" height="330" rx="14" fill="' + CREAM + '"/>';
-    s += '<line x1="26" y1="108" x2="276" y2="108"/>';
-    s += '<circle cx="151" cy="178" r="52" fill="' + BLUE + '"/><circle cx="151" cy="178" r="40" fill="' + CREAM + '" stroke-width="3"/>';
-    s += '<circle cx="134" cy="170" r="5" fill="' + INK + '"/><circle cx="168" cy="170" r="5" fill="' + INK + '"/>';
-    s += mouth() + '</g>';
-    // 위 칸: 코인과 콤보 (처음에는 숨기고 하나씩 보여 준다)
-    if (reveal.coins) s += text(40, 96, 17, '코인 ' + game.coins, '');
-    if (reveal.combo) s += text(262, 96, 17, game.streak >= 2 ? '콤보 x' + game.streak : '콤보 -', '', 'end');
-    // 드럼 줄
-    s += '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="4"><rect x="40" y="244" width="222" height="76" rx="8" fill="' + BLUE + '"/></g>';
-    s += text(46, 238, 13, '남은 양말 ' + (game ? game.drum.length : 0), '');
+    let s = box(26, 84, 250, 320, CREAM, 14, 4);
+    s += '<line x1="26" y1="122" x2="276" y2="122" stroke="' + INK + '" stroke-width="4"/>';
+    if (reveal.coins) s += text(40, 109, 17, '코인 ' + game.coins, '');
+    if (reveal.combo) s += text(262, 109, 17, game.streak >= 2 ? '콤보 x' + game.streak : '콤보 -', '', 'end');
+    s += face(151, 188, 1, mood);
+    s += text(40, 262, 14, '남은 양말 ' + game.drum.length, '');
+    s += box(40, 270, 222, 66, BLUE, 8, 4);
     for (let i = 0; i < 6; i++) {
-      const x = 48 + i * 35;
-      const sock = game && game.drum[i];
+      const x = 48 + i * 35, sock = game.drum[i];
       if (!sock) continue;
       const clear = i < game.opts.visible;
-      s += clear ? sockSvg(sock.kind, x, 252, 30, 39) : sockSvg(sock.kind, x, 252, 30, 39, { opacity: 0.35 });
+      s += sockSvg(sock.kind, x, 276, 28, 36, clear ? null : { opacity: 0.35 });
       if (clear && i < game.opts.pick) {
-        s += '<g data-act="take" data-idx="' + i + '" role="button" tabindex="0" aria-label="양말 꺼내기"><rect x="' + (x - 2) + '" y="248" width="34" height="46" fill="transparent"/></g>';
+        s += '<g data-act="take" data-idx="' + i + '" role="button" tabindex="0" aria-label="양말 꺼내기"><rect x="' + (x - 2) + '" y="272" width="33" height="44" fill="transparent"/></g>';
       }
     }
-    s += '<path d="M60 304 L68 296 L76 304 Z" fill="' + INK + '"/>' + text(82, 308, 12, '맨 앞', '');
-    // 버튼
-    s += btn('take', 40, 336, 104, 46, '#F5C842', '꺼내기', 18);
-    if (customer && customer.spins > 0) s += btn('spin', 156, 336, 106, 46, '#F29BBE', '돌리기 ' + game.spinsLeft, 18);
-    s += '</g>';
+    s += '<path d="M56 324 L63 317 L70 324 Z" fill="' + INK + '"/>' + text(76, 328, 12, '맨 앞', '');
+    s += btn('take', 40, 350, 104, 44, YELLOW, '꺼내기', 18);
+    if (customer.spins > 0) s += btn('spin', 156, 350, 106, 44, PINK, '돌리기 ' + game.spinsLeft, 18);
     return s;
   }
 
   function table() {
-    const gx = 306, gy = 70, cw = 113, ch = 110;
+    const gx = 306, gy = 84, cw = 113, ch = 100;
     let s = '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"><rect x="' + gx + '" y="' + gy + '" width="' + (cw * 3) + '" height="' + (ch * 2) + '" fill="' + BLUE + '"/>';
     s += '<line x1="' + (gx + cw) + '" y1="' + gy + '" x2="' + (gx + cw) + '" y2="' + (gy + ch * 2) + '"/><line x1="' + (gx + cw * 2) + '" y1="' + gy + '" x2="' + (gx + cw * 2) + '" y2="' + (gy + ch * 2) + '"/><line x1="' + gx + '" y1="' + (gy + ch) + '" x2="' + (gx + cw * 3) + '" y2="' + (gy + ch) + '"/></g>';
     for (let i = 0; i < 6; i++) {
-      const sock = game && game.table[i];
+      const sock = game.table[i];
       if (!sock) continue;
-      const cx = gx + (i % 3) * cw + (cw - 54) / 2, cy = gy + Math.floor(i / 3) * ch + (ch - 70) / 2;
-      s += sockSvg(sock.kind, cx, cy, 54, 70);
+      s += sockSvg(sock.kind, gx + (i % 3) * cw + (cw - 50) / 2, gy + Math.floor(i / 3) * ch + (ch - 65) / 2, 50, 65);
     }
     return s;
   }
@@ -145,55 +160,96 @@
   function lostBox() {
     if (!reveal.lost) return '';
     const lost = game.lost;
-    let s = text(306, 322, 14, '외톨이 상자  ' + lost.length + '짝', 'cream');
+    let s = text(306, 322, 15, '외톨이 상자   ' + lost.length + '짝', 'cream');
     const shown = lost.slice(-5);
     for (let i = 0; i < shown.length; i++) {
       const x = 306 + i * 68, n = lost.length - shown.length + i + 1;
-      s += '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"><rect x="' + x + '" y="330" width="60" height="76" rx="5" fill="' + CARD_COLORS[(n - 1) % 4] + '"/></g>';
-      s += sockSvg(shown[i].kind, x + 14, 340, 32, 42);
-      s += text(x + 6, 400, 10, 'NO.' + ('00' + n).slice(-3), '');
+      s += box(x, 332, 60, 72, CARD_COLORS[(n - 1) % 4], 5, 3.5);
+      s += sockSvg(shown[i].kind, x + 15, 338, 30, 39);
+      s += text(x + 30, 396, 10, 'NO.' + ('00' + n).slice(-3), '', 'middle');
     }
     return s;
   }
 
+  function guideSvg() {
+    if (screen !== 'play' || !guide) return '';
+    if (guide === 'front') return ring(36, 266, 52, 76) + ring(36, 346, 112, 52);
+    if (guide === 'table') return ring(300, 78, 351, 212);
+    if (guide === 'lost') return ring(300, 306, 354, 102);
+    return '';
+  }
+
   function bubbleSvg() {
-    if (!bubble.text) return '';
-    const click = bubble.queue.length ? ' data-act="next" style="cursor:pointer"' : '';
-    return '<g' + click + '><g filter="url(#wob)" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round">' +
-      '<path d="M292 14 H654 Q662 14 662 22 V58 Q662 66 654 66 H292 Q284 66 284 58 V22 Q284 14 292 14 Z" fill="' + CREAM + '"/>' +
-      '<path d="M284 34 L272 40 L284 46 Z" fill="' + CREAM + '"/></g>' +
-      text(298, 38, 16, bubble.text, '') + (bubble.queue.length ? text(648, 60, 11, '눌러서 다음', '', 'end') : '') + '</g>';
+    if (!bubble.text || screen !== 'play') return '';
+    const more = bubble.queue.length > 0;
+    return '<g' + (more ? ' data-act="next" style="cursor:pointer"' : '') + '>' +
+      '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round">' +
+      '<path d="M292 8 H654 Q662 8 662 16 V62 Q662 70 654 70 H292 Q284 70 284 62 V16 Q284 8 292 8 Z" fill="' + CREAM + '"/>' +
+      '<path d="M284 30 L271 38 L284 46 Z" fill="' + CREAM + '"/></g>' +
+      text(300, 34, 16, bubble.text, '') + (more ? text(650, 62, 11, '눌러서 다음', '', 'end') : '') + '</g>';
   }
 
   function fxSvg() {
     const now = Date.now();
     let s = '';
-    fx.forEach(function (f) { if (f.until > now) s += text(f.x, f.y - (f.until - now) / 40 * 0 - (700 - (f.until - now)) / 25, 20, f.text, 'cream', 'middle'); });
+    fx.forEach(function (f) {
+      if (f.until > now) s += text(f.x, f.y - (700 - (f.until - now)) / 22, 20, f.text, 'cream stroke', 'middle');
+    });
+    return s;
+  }
+
+  // ---------- 이야기 장면 ----------
+  function storySvg() {
+    const p = story.panels[story.i], n = story.panels.length;
+    let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(40, 40, 600, 340, CREAM, 16, 4);
+    s += p.howto ? howtoSvg(p) : (face(150, 190, 1.35, p.mood) + text(268, 128, 24, p.title, '') + text(268, 176, 19, p.lines.join('\n'), ''));
+    for (let i = 0; i < n; i++) s += '<circle cx="' + (340 + (i - (n - 1) / 2) * 18) + '" cy="354" r="5" fill="' + (i === story.i ? INK : BLUE) + '" stroke="' + INK + '" stroke-width="2"/>';
+    s += btn('story-next', 500, 318, 120, 42, YELLOW, story.i === n - 1 ? '시작' : '다음', 18);
+    if (story.i < n - 1) s += '<g data-act="story-skip" role="button" tabindex="0" aria-label="건너뛰기">' + text(60, 346, 14, '건너뛰기', '') + '</g>';
+    return s;
+  }
+
+  function howtoSvg(p) {
+    let s = text(340, 84, 22, p.title, '', 'middle');
+    const rows = [
+      { y: 108, lines: ['드럼 맨 앞 양말을 눌러', '탁자에 올려요'] },
+      { y: 172, lines: ['같은 무늬 두 개가 모이면', '바로 개져서 동전이 돼요'] },
+      { y: 236, lines: ['탁자는 6칸이에요. 꽉 차면', '오래된 양말은 외톨이 상자로'] }
+    ];
+    rows.forEach(function (r, i) {
+      s += '<circle cx="68" cy="' + (r.y + 26) + '" r="12" fill="' + YELLOW + '" stroke="' + INK + '" stroke-width="3"/>' + text(68, r.y + 32, 15, String(i + 1), '', 'middle');
+      s += text(270, r.y + 22, 17, r.lines.join('\n'), '');
+    });
+    s += box(92, 116, 96, 44, BLUE, 6, 3) + sockSvg(0, 98, 120, 22, 29) + sockSvg(1, 124, 120, 22, 29) + sockSvg(2, 150, 120, 22, 29);
+    s += text(204, 144, 22, '→', '') + box(226, 116, 34, 44, BLUE, 4, 3) + sockSvg(0, 232, 121, 22, 29);
+    s += sockSvg(0, 96, 180, 26, 34) + sockSvg(0, 130, 180, 26, 34) + text(168, 206, 22, '→', '');
+    s += '<circle cx="222" cy="198" r="19" fill="' + YELLOW + '" stroke="' + INK + '" stroke-width="3"/>' + text(222, 204, 14, '+10', '', 'middle');
+    for (let k = 0; k < 6; k++) s += '<rect x="' + (92 + (k % 3) * 24) + '" y="' + (244 + Math.floor(k / 3) * 22) + '" width="24" height="22" fill="' + BLUE + '" stroke="' + INK + '" stroke-width="2.5"/>';
+    s += text(172, 270, 22, '→', '') + box(198, 244, 44, 46, PINK, 4, 3) + sockSvg(2, 209, 249, 22, 29);
+    s += text(340, 312, 15, '짝을 많이 맞출수록 별이 올라가요', '', 'middle');
     return s;
   }
 
   function resultSvg() {
-    const g = game, folded = g.folded.length;
-    let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.45"/>';
-    s += '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"><rect x="150" y="50" width="380" height="320" rx="14" fill="' + CREAM + '"/></g>';
-    s += text(340, 90, 24, customer.name + ' 끝', '', 'middle');
-    s += text(340, 128, 30, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), '', 'middle');
-    s += text(340, 164, 16, '개어 낸 짝  ' + folded + ' / ' + g.totalPairs + '      외톨이 ' + g.lost.length, '', 'middle');
-    s += text(340, 188, 16, '최대 콤보 ' + g.maxCombo + '      동전 ' + g.coins, '', 'middle');
-    s += text(340, 222, 14, customer.after, '', 'middle');
-    const hasNext = customer.id === 'first';
-    s += btn('again', hasNext ? 176 : 196, 300, 150, 46, '#F5C842', '다시 하기', 18);
-    s += btn(hasNext ? 'next-customer' : 'menu', hasNext ? 354 : 354, 300, 150, 46, '#F29BBE', hasNext ? '다음 손님' : '손님 고르기', 18);
+    const g = game;
+    let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(150, 40, 380, 340, CREAM, 14, 4);
+    s += text(340, 84, 24, customer.name + ' 끝', '', 'middle');
+    s += text(340, 128, 32, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), '', 'middle');
+    s += text(340, 166, 16, '개어 낸 짝 ' + g.folded.length + ' / ' + g.totalPairs + '     외톨이 ' + g.lost.length + '짝', '', 'middle');
+    s += text(340, 190, 16, '최대 콤보 ' + g.maxCombo + '     동전 ' + g.coins, '', 'middle');
+    s += text(340, 232, 15, customer.after.join('\n'), '', 'middle');
+    const first = customer.id === 'first';
+    s += btn('again', 172, 318, 158, 44, YELLOW, '다시 하기', 18);
+    s += btn(first ? 'next-customer' : 'menu', 350, 318, 158, 44, PINK, first ? '다음 손님' : '손님 고르기', 18);
     return s;
   }
 
   function menuSvg() {
-    let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.45"/>';
-    s += '<g filter="url(#wob)" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"><rect x="190" y="80" width="300" height="260" rx="14" fill="' + CREAM + '"/></g>';
-    s += text(340, 122, 22, '오늘 손님', '', 'middle');
-    s += btn('start-first', 220, 150, 240, 50, '#F5C842', '첫날 빨래 (연습)', 18);
-    s += btn('start-student', 220, 214, 240, 50, '#F29BBE', '자취하는 대학생', 18);
-    s += text(340, 300, 12, '5막 이야기는 아직 만드는 중이에요', '', 'middle');
+    let s = box(190, 60, 300, 300, CREAM, 14, 4);
+    s += face(340, 130, 0.8, 'smile');
+    s += text(340, 218, 22, '오늘 손님', '', 'middle');
+    s += btn('start-first', 220, 238, 240, 46, YELLOW, '첫날 빨래 (연습)', 18);
+    s += btn('start-student', 220, 298, 240, 46, PINK, '자취하는 대학생', 18);
     return s;
   }
 
@@ -231,36 +287,59 @@
     }, 90);
   }
 
-  // ---------- 게임 진행 ----------
-  function startGame(id) {
-    clearTimeout(resultTimer);
-    customer = D.CUSTOMERS[id];
+  // ---------- 진행 ----------
+  function newGameFor() {
     const order = customer.order || E.makeOrder(customer.kinds, customer.pairs, Math.floor(Math.random() * 1e6));
     game = E.newGame({ order: order, spins: customer.spins, pick: customer.tutorial ? 1 : PICK, seed: Math.floor(Math.random() * 1e6) });
     reveal = { coins: !customer.tutorial, combo: !customer.tutorial, lost: !customer.tutorial };
-    seen = {};
-    fx = []; mood = 'smile';
-    screen = 'play';
-    say(customer.intro);
+    seen = {}; fx = []; mood = 'smile'; guide = null;
+  }
+
+  // 손님을 고르면 먼저 이야기 장면, 끝나면 판을 시작한다.
+  function openCustomer(id) {
+    customer = D.CUSTOMERS[id];
+    newGameFor();
+    clearTimeout(resultTimer);
+    bubble = { text: '', queue: [], timer: null };
+    story = { panels: customer.story, i: 0 };
+    screen = 'story';
     render();
+  }
+
+  function beginPlay() {
+    screen = 'play';
+    say(customer.start);
+    if (customer.tutorial) guide = 'front';
+    render();
+  }
+
+  function restart() {
+    clearTimeout(resultTimer);
+    newGameFor();
+    beginPlay();
   }
 
   function onEvents(events) {
     events.forEach(function (e) {
+      if (e.type === 'take') { if (guide === 'front') guide = null; }
       if (e.type === 'fold') {
-        const cx = 306 + (e.slot % 3) * 113 + 56, cy = 70 + Math.floor(e.slot / 3) * 110 + 50;
+        const cx = 306 + (e.slot % 3) * 113 + 56, cy = 84 + Math.floor(e.slot / 3) * 100 + 50;
         addFx(cx, cy, e.streak >= 2 ? '짝! 콤보 x' + e.streak : '짝! +' + e.gain);
         setMood('cheer');
         if (customer.tutorial) {
-          if (!seen.fold) { seen.fold = 1; reveal.coins = true; say(['짝이 맞으면 바로 개져서\n동전이 나와!']); }
+          if (!seen.fold) { seen.fold = 1; reveal.coins = true; say(['짝 완성! 같은 무늬 둘이\n모이면 개져서 동전이 돼.']); }
           else if (e.streak >= 2 && !seen.combo) { seen.combo = 1; reveal.combo = true; say(['연달아 개면 콤보야!\n동전이 더 나와.']); }
         }
       } else if (e.type === 'lost' && e.reason === 'overflow') {
         setMood('oops', 1400);
-        if (customer.tutorial && !seen.lost) { seen.lost = 1; reveal.lost = true; say(['앗, 탁자가 꽉 차서 하나가 떨어졌네.\n그건... 내가 삼킨 게 아니야. 아마.']); }
+        if (customer.tutorial && !seen.lost) {
+          seen.lost = 1; reveal.lost = true; guide = 'lost';
+          say(['탁자가 꽉 차서 제일 오래된\n양말이 외톨이 상자로 갔어.', '짝을 못 찾은 양말은 여기 모여.\n그건... 내가 삼킨 게 아니야. 아마.']);
+        }
       } else if (e.type === 'place' && customer.tutorial) {
-        if (game.takes === 1 && !seen.first) { seen.first = 1; say(['좋아. 같은 무늬가 나오면 짝이야.']); }
-        else if (game.takes === 5 && !seen.keep) { seen.keep = 1; say(['짝이 안 맞는 건 일단 놔 둬.\n곧 짝이 나올 거야.']); }
+        if (game.takes === 1 && !seen.first) { seen.first = 1; guide = 'front'; say(['좋아! 이번엔 같은 무늬가\n나올 거야. 한 번 더 눌러 봐.']); }
+        else if (game.takes === 4 && !seen.keep) { seen.keep = 1; guide = 'table'; say(['짝이 없는 양말은 탁자에\n놔 둬도 돼. 6칸까지야.']); }
+        else if (game.takes === 5 && guide === 'table') { guide = null; }
       } else if (e.type === 'end') {
         if (customer.tutorial) { reveal.lost = true; reveal.coins = true; reveal.combo = true; }
         endGame();
@@ -270,11 +349,11 @@
   }
 
   function endGame() {
-    const key = customer.id;
-    const prev = progress.best[key] || 0;
-    if (game.stars > prev) progress.best[key] = game.stars;
+    const prev = progress.best[customer.id] || 0;
+    if (game.stars > prev) progress.best[customer.id] = game.stars;
     if (customer.tutorial) progress.tutorialDone = true;
     saveProgress();
+    guide = null;
     resultTimer = setTimeout(function () { screen = 'result'; render(); }, 900);
   }
 
@@ -287,17 +366,22 @@
     if (E.spin(game)) { setMood('cheer', 600); say(['빙글빙글~']); render(); }
     else say([game.spinsLeft <= 0 ? '돌리기는 다 썼어.' : '돌릴 양말이 모자라.']);
   }
+  function storyNext() {
+    if (story.i < story.panels.length - 1) { story.i++; render(); } else beginPlay();
+  }
 
   function act(el) {
     const a = el.getAttribute('data-act');
     if (a === 'take') doTake(+el.getAttribute('data-idx') || 0);
     else if (a === 'spin') doSpin();
     else if (a === 'next') nextLine();
-    else if (a === 'again') startGame(customer.id);
-    else if (a === 'next-customer') startGame('student');
+    else if (a === 'story-next') storyNext();
+    else if (a === 'story-skip') beginPlay();
+    else if (a === 'again') restart();
+    else if (a === 'next-customer') openCustomer('student');
     else if (a === 'menu') { screen = 'menu'; render(); }
-    else if (a === 'start-first') startGame('first');
-    else if (a === 'start-student') startGame('student');
+    else if (a === 'start-first') openCustomer('first');
+    else if (a === 'start-student') openCustomer('student');
   }
 
   // 그림이 90ms마다 다시 그려져서 click 대신 pointerdown으로 받는다(누르는 사이에 그림이 바뀌면 click이 사라진다)
@@ -312,17 +396,20 @@
       const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-act]');
       if (f) { ev.preventDefault(); act(f); return; }
       if (screen === 'play') { ev.preventDefault(); doTake(0); }
+      else if (screen === 'story') { ev.preventDefault(); storyNext(); }
     } else if (ev.key === 'r' || ev.key === 'R') { doSpin(); }
   });
 
-  // 시작: 연습을 마쳤으면 손님 고르기, 아니면 바로 첫 빨래
-  customer = D.CUSTOMERS.first;
+  // 글꼴이 늦게 와도 다시 그린다
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+
+  // 시작: 연습을 마쳤으면 손님 고르기, 아니면 바로 첫 이야기
   if (progress.tutorialDone) {
     game = E.newGame({ order: [0, 0], spins: 0 });
     screen = 'menu';
     render();
   } else {
-    startGame('first');
+    openCustomer('first');
   }
-  window.__sock = { get game() { return game; }, take: doTake, spin: doSpin, start: startGame, get screen() { return screen; } };
+  window.__sock = { get game() { return game; }, take: doTake, spin: doSpin, open: openCustomer, begin: beginPlay, storyNext: storyNext, get screen() { return screen; } };
 })();

@@ -156,3 +156,17 @@ console.log('대학생 손님(' + st.pairs + '켤레, 종류 ' + st.kinds + ', �
 report('맨 앞만, 돌리기 안 씀      ', never, { spins: 0 }, st);
 report('맨 앞만, 막히면 돌리기 3번 ', spinWhenBlind, { spins: 3 }, st);
 report('앞 3개 중 고르기(pick=3)   ', spinWhenBlind, { spins: 3, pick: 3 }, st);
+
+// 대사 길이 점검: 한 줄이 MAX_LINE자를 넘으면 말풍선과 카드에서 넘친다
+(function () {
+  const D = require('../js/data.js');
+  let bad = 0;
+  const check = function (where, line) { if (String(line).length > D.MAX_LINE + 4) { bad++; console.log('  너무 긺(' + String(line).length + '자) ' + where + ': ' + line); } };
+  Object.keys(D.CUSTOMERS).forEach(function (id) {
+    const c = D.CUSTOMERS[id];
+    (c.story || []).forEach(function (p) { (p.lines || []).forEach(function (l) { check(id + ' story', l); }); });
+    (c.start || []).forEach(function (t) { t.split('\n').forEach(function (l) { check(id + ' start', l); }); });
+    (c.after || []).forEach(function (l) { check(id + ' after', l); });
+  });
+  if (bad) { console.log('통과 못함: 대사 길이'); process.exitCode = 1; } else console.log('통과: 대사 길이');
+})();

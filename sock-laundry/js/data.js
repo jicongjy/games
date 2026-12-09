@@ -1,4 +1,5 @@
-// 손님, 양말 모양, 대사. 숫자와 글은 여기서 고친다.
+// 손님, 양말 모양, 대사, 이야기. 숫자와 글은 여기서 고친다.
+// 대사 한 줄은 20자 이내로 쓴다(말풍선과 이야기 카드에 들어가는 길이. tools/test-engine.js가 점검한다).
 (function (root) {
   'use strict';
 
@@ -6,6 +7,7 @@
   const COLORS = ['#F5C842', '#F29BBE', '#7CC98A', '#C9A6E8', '#EFE9D8', '#FF9A3C'];
   const GRAY = '#CFCABB';
   const GRAY_PATTERNS = ['stripe', 'dot', 'heart', 'star', 'check', 'zigzag', 'cross', 'ring', 'diamond', 'dash'];
+  const MAX_LINE = 20;
 
   // 양말 종류 번호 하나가 색과 무늬 하나가 된다.
   function sockStyle(kind, set) {
@@ -25,12 +27,15 @@
       tutorial: true,
       order: TUTORIAL_ORDER,
       spins: 0,
-      intro: [
-        '어, 새 알바네? 놀라지 마.\n나는 말하는 세탁기야.',
-        '사실 서른 해 동안 양말을 삼켜 왔어.\n은퇴 전에 다 돌려줄 거야. 도와줘!',
-        '먼저 드럼 맨 앞 양말을 눌러 봐.'
+      story: [
+        { mood: 'smile', title: '동네 세탁소', lines: ['서른 해째 이 가게를 지킨', '통돌이 세탁기, 통순이'] },
+        { mood: 'oops', title: '은퇴 한 달 전', lines: ['어느 날 갑자기', '통순이가 입을 열었어요'] },
+        { mood: 'oops', title: '통순이의 고백', lines: ['"사실 나, 빨래할 때마다', '양말을 한 짝씩 삼켜 왔어"'] },
+        { mood: 'cheer', title: '부탁', lines: ['"은퇴하기 전에 다 돌려주고', '싶어. 짝 맞추는 걸 도와줘!"'] },
+        { howto: true, title: '이렇게 해요' }
       ],
-      after: '첫 빨래 끝! 짝 못 찾은 양말 둘은\n외톨이 상자에 넣어 둘게. 미안...'
+      start: ['맨 앞 양말을 눌러서\n탁자에 올려 봐.'],
+      after: ['첫 빨래 끝! 짝 못 찾은 양말 둘은', '외톨이 상자에 넣어 둘게. 미안...']
     },
     student: {
       id: 'student',
@@ -39,15 +44,17 @@
       pairs: 10,
       kinds: 10,
       spins: 3,
-      intro: [
-        '자취하는 대학생이 왔어.\n양말이 전부 회색이야. 무늬로만 구분해!',
-        '이번엔 드럼 돌리기도 쓸 수 있어. 세 번까지.'
+      story: [
+        { mood: 'smile', title: '자취하는 대학생', lines: ['엄마가 사 준 양말을', '빨다가 다 섞어 버렸대요'] },
+        { mood: 'cheer', title: '이번 바구니', lines: ['양말이 전부 회색이에요', '무늬로만 구분해요!'] },
+        { mood: 'smile', title: '새로 생긴 것', lines: ['드럼 돌리기로 순서를', '섞을 수 있어요. 세 번까지'] }
       ],
-      after: '엄마가 사 준 양말을 다 섞어 버렸대.\n나도 그 중에 몇 짝은... 아니, 아무 말도 안 할래.'
+      start: ['무늬를 잘 봐!\n돌리기는 막힐 때 써.'],
+      after: ['엄마가 사 준 양말을 다 섞어서', '빨았대. 나도 몇 짝은...', '아니, 아무 말도 안 할래.']
     }
   };
 
-  const api = { INK: INK, COLORS: COLORS, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
+  const api = { INK: INK, COLORS: COLORS, MAX_LINE: MAX_LINE, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SockData = api;
 })(typeof window !== 'undefined' ? window : globalThis);
