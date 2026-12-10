@@ -113,13 +113,42 @@
     }
   };
 
-  // 아직 만들지 않은 다음 손님(예고만 한다)
-  const COMING = {
-    grandpa: { name: '할아버지', lines: ['30년째 한 짝을 찾는 분이', '마지막 손님이에요. 준비 중!'] }
+  // 마지막 판. 할머니가 떠 준 양말(첫날 외톨이 상자에 처음 들어간 크림색 줄무늬 = NO.001)이 탁자에 고정되어 있다.
+  // 짝을 goal번 개면 통순이 뱃속 문이 열리고, 외톨이 도감에서 같은 양말을 고르면 깬다.
+  const KEY_SOCK = { set: 'color', kind: 4 };
+  CUSTOMERS.grandpa = {
+    id: 'grandpa',
+    name: '할아버지',
+    set: 'color',
+    finale: true,
+    pairs: 14,
+    kinds: 8,
+    kindMap: [0, 1, 2, 3, 5, 6, 7, 8], // 종류 4(크림색)는 할머니 양말이라 이 판 드럼에서는 뺀다
+    goal: 10,
+    digs: 3,
+    spins: 3,
+    story: [
+      { mood: 'smile', title: '마지막 손님', lines: ['지팡이를 짚은 할아버지가', '낡은 양말 한 짝을 내밀어요'] },
+      { mood: 'oops', title: '할머니가 뜬 양말', lines: ['"집사람이 떠 준 마지막 거요.', '한 짝은 삼십 년 전에 잃었소"'] },
+      { mood: 'oops', title: '통순이', lines: ['"……그 한 짝, 내가 삼켰어요.', '제일 처음 삼킨 양말이에요"'] },
+      { demo: 'door', title: '이번 판 규칙', lines: ['짝을 10번 개면 뱃속 문이 열려요', '도감에서 짝을 골라 줘요'] }
+    ],
+    ending: [
+      { mood: 'cheer', title: '짝이 만났어요', lines: ['도감 속 크림색 줄무늬가', '할머니 양말 옆에 놓였어요'] },
+      { mood: 'smile', title: '할아버지', lines: ['"삼십 년 만에 두 짝이 모였구나.', '이제 같이 신을 수 있겠소"'] },
+      { mood: 'oops', title: '통순이의 은퇴', lines: ['"그동안 삼켜서 미안했어요.', '이제 푹 쉴게요"'] },
+      { mood: 'smile', title: '새 세탁기', lines: ['며칠 뒤 새 세탁기가 왔어요', '반짝반짝 튼튼해 보여요'] },
+      { mood: 'oops', title: '알바생', lines: ['빨래를 널던 알바생이 중얼거려요', '"새 세탁기도 양말을', '삼키는 것 같아"'] }
+    ],
+    start: ['짝 10번을 개면 뱃속 문이 열려.\n빛나는 양말은 안 밀려나.'],
+    after: ['삼십 년 만에 돌려줬어.', '이제 나는 푹 쉴게.'],
+    failAfter: ['문이 안 열렸거나 짝이 틀렸어.', '한 번만 더 해 보자.']
   };
-  const ACTS = ['first', 'student', 'soccer', 'octopus'];
 
-  const api = { ACTS: ACTS, COMING: COMING, INK: INK, COLORS: COLORS, MAX_LINE: MAX_LINE, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
+  const COMING = {};
+  const ACTS = ['first', 'student', 'soccer', 'octopus', 'grandpa'];
+
+  const api = { ACTS: ACTS, COMING: COMING, INK: INK, COLORS: COLORS, MAX_LINE: MAX_LINE, KEY_SOCK: KEY_SOCK, sockStyle: sockStyle, CUSTOMERS: CUSTOMERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SockData = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -193,6 +193,82 @@ t('새 손님들(축구부, 문어)의 데이터가 규칙대로 돌아간다(�
   });
 });
 
+function finaleGame(order, extra) {
+  return E.newGame(Object.assign({ order: order, spins: 3, goal: 2, digs: 3, fixed: D.KEY_SOCK, set: 'color' }, extra || {}));
+}
+
+t('마지막 판: 고정 양말은 탁자 0번 칸에 있고 밀려나지 않는다', function () {
+  const g = finaleGame([0, 1, 2, 3, 5, 0, 1, 2, 3, 5, 0, 1]);
+  assert.ok(g.table[0].fixed);
+  for (let i = 0; i < 10 && !g.over; i++) E.take(g);
+  assert.ok(g.table[0] && g.table[0].fixed, '고정 양말이 사라짐');
+  assert.ok(g.lost.every(function (x) { return !x.fixed; }));
+});
+
+t('마지막 판: 짝 goal번을 개면 문이 열리고 드럼이 비어도 판이 이어진다', function () {
+  const g = finaleGame([0, 0, 1, 1]);
+  E.take(g); E.take(g); E.take(g);
+  assert.strictEqual(g.open, false);
+  const ev = E.take(g);
+  assert.ok(ev.some(function (e) { return e.type === 'open'; }));
+  assert.strictEqual(g.open, true);
+  assert.strictEqual(g.over, false, '드럼이 비었어도 뒤지기가 남았다');
+});
+
+t('마지막 판: 문이 열리기 전에는 뒤질 수 없고, 맞는 카드를 고르면 깬다(1번이면 별 3개)', function () {
+  const g = finaleGame([0, 0, 1, 1]);
+  assert.strictEqual(E.dig(g, D.KEY_SOCK).length, 0);
+  for (let i = 0; i < 4; i++) E.take(g);
+  const ev = E.dig(g, D.KEY_SOCK);
+  assert.strictEqual(types(ev), 'dig,match,end');
+  assert.ok(g.won && g.over);
+  assert.strictEqual(g.stars, 3);
+});
+
+t('마지막 판: 틀린 카드는 일반 양말처럼 올라가고, 세 번 다 틀리면 실패(별 0개)', function () {
+  const g = finaleGame([0, 0, 1, 1]);
+  for (let i = 0; i < 4; i++) E.take(g);
+  E.dig(g, { set: 'gray', kind: 1 });
+  E.dig(g, { set: 'gray', kind: 2 });
+  assert.strictEqual(g.over, false);
+  const ev = E.dig(g, { set: 'soccer', kind: 4 });
+  assert.ok(types(ev).indexOf('end') >= 0);
+  assert.strictEqual(g.won, false);
+  assert.strictEqual(g.stars, 0);
+  assert.strictEqual(E.dig(g, D.KEY_SOCK).length, 0, '끝난 판에서는 뒤질 수 없다');
+});
+
+t('마지막 판: 같은 카드는 두 번 고를 수 없고, 같은 세트 카드는 드럼 양말과 짝이 된다', function () {
+  const g = finaleGame([0, 0, 1, 1, 2, 2]);
+  for (let i = 0; i < 4; i++) E.take(g);
+  E.take(g); // 종류 2가 탁자에 있다
+  E.dig(g, { set: 'gray', kind: 3 });
+  assert.strictEqual(E.dig(g, { set: 'gray', kind: 3 }).length, 0);
+  const ev = E.dig(g, { set: 'color', kind: 2 });
+  assert.ok(ev.some(function (e) { return e.type === 'fold'; }), '같은 모양이면 개진다');
+});
+
+t('마지막 판 데이터: 자동 플레이로 문이 열릴 수 있고 정답 카드로 깰 수 있다', function () {
+  const c = D.CUSTOMERS.grandpa;
+  let opened = 0, won = 0;
+  const N = 400;
+  for (let k = 0; k < N; k++) {
+    const order = E.makeOrder(c.kinds, c.pairs, k + 1, c.group).map(function (x) { return c.kindMap[x]; });
+    const g = E.newGame({ order: order, spins: c.spins, goal: c.goal, digs: c.digs, fixed: D.KEY_SOCK, set: c.set, seed: k + 1 });
+    let n = 0;
+    while (!g.over && !g.open && n++ < 100) {
+      const front = g.drum[0];
+      const sameOnTable = g.table.some(function (x) { return x && !x.fixed && x.kind === front.kind; });
+      if (!sameOnTable && g.spinsLeft > 0 && g.table.filter(function (x) { return !x; }).length === 0) E.spin(g);
+      E.take(g);
+    }
+    if (g.open) { opened++; E.dig(g, D.KEY_SOCK); if (g.won) won++; }
+  }
+  console.log('  할아버지 판 자동 플레이 ' + N + '판: 문이 열린 비율 ' + (opened / N * 100).toFixed(0) + '%');
+  assert.strictEqual(won, opened);
+  assert.ok(opened / N > 0.4, '문이 너무 안 열린다');
+});
+
 // 대사 길이 점검: 한 줄이 MAX_LINE자를 넘으면 말풍선과 카드에서 넘친다
 (function () {
   const D = require('../js/data.js');

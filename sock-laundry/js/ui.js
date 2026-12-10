@@ -13,19 +13,34 @@
   const params = new URLSearchParams(location.search);
   const PICK = params.get('pick') === '3' ? 3 : 1;
 
-  let progress = { tutorialDone: false, best: {}, done: [], bestFolded: {}, lostBy: {} };
+  let progress = { tutorialDone: false, best: {}, done: [], bestFolded: {}, lostBy: {}, lostSocks: {} };
   try { progress = Object.assign(progress, JSON.parse(store.get('progress') || '{}')); } catch (e) {}
   if (!progress.best || typeof progress.best !== 'object') progress.best = {};
   if (!Array.isArray(progress.done)) progress.done = [];
   if (!progress.bestFolded || typeof progress.bestFolded !== 'object') progress.bestFolded = {};
   if (!progress.lostBy || typeof progress.lostBy !== 'object') progress.lostBy = {};
+  if (!progress.lostSocks || typeof progress.lostSocks !== 'object') progress.lostSocks = {};
   function returnedTotal() { return Object.keys(progress.bestFolded).reduce(function (a, k) { return a + progress.bestFolded[k]; }, 0); }
   function lostTotal() { return Object.keys(progress.lostBy).reduce(function (a, k) { return a + progress.lostBy[k]; }, 0); }
   function nextAct() { for (let i = 0; i < D.ACTS.length; i++) if (progress.done.indexOf(D.ACTS[i]) < 0) return D.ACTS[i]; return null; }
+  // 외톨이 도감: NO.001은 첫날 외톨이 상자에 처음 들어간 크림색 줄무늬로 늘 정해져 있다. 나머지는 판마다 놓친 양말 모양이 모인다.
+  function bookCards() {
+    const K = D.KEY_SOCK, seenK = {}, list = [{ set: K.set, kind: K.kind, from: 'first' }];
+    seenK[K.set + ':' + K.kind] = 1;
+    D.ACTS.forEach(function (id) {
+      if (D.CUSTOMERS[id].finale) return;
+      (progress.lostSocks[id] || []).forEach(function (x) {
+        const k = x.set + ':' + x.kind;
+        if (!seenK[k]) { seenK[k] = 1; list.push({ set: x.set, kind: x.kind, from: id }); }
+      });
+    });
+    return list;
+  }
   function saveProgress() { store.set('progress', JSON.stringify(progress)); }
 
   // ---------- 상태 ----------
-  let screen = 'menu'; // story | play | result | menu
+  let screen = 'menu'; // story | play | book | result | menu
+  let bookPage = 0;
   let game = null, customer = D.CUSTOMERS.first;
   let story = { panels: [], i: 0, after: 'play' };
   let reveal = { coins: false, combo: false, lost: false };
@@ -63,12 +78,12 @@
 
   function sockSvg(kind, x, y, w, h, opts) {
     opts = opts || {};
-    const st = D.sockStyle(kind, customer.set);
+    const st = D.sockStyle(kind, opts.set || customer.set);
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + (w / 40).toFixed(3) + ' ' + (h / 52).toFixed(3) + ')"' + (opts.opacity ? ' opacity="' + opts.opacity + '"' : '') + '>' +
       '<path d="' + SOCK + '" fill="' + st.color + '"/>' +
       '<path d="' + SOCK + '" fill="url(#p-' + st.pattern + ')"/>' +
       '<path d="' + SOCK + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-      (game && game.opts.smelly.indexOf(kind) >= 0 ? stink() : '') + '</g>';
+      (!opts.set && game && game.opts.smelly.indexOf(kind) >= 0 ? stink() : '') + '</g>';
   }
 
   // 냄새 표시: 양말 위로 올라가는 초록 물결 세 줄
@@ -119,11 +134,12 @@
   function render() {
     let s = '<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="통순이 세탁소">' + defs();
     s += '<rect width="680" height="420" fill="' + ORANGE + '"/>';
-    if (screen === 'play' || screen === 'result') {
+    if (screen === 'play' || screen === 'result' || screen === 'book') {
       s += text(26, 38, 26, '통순이 세탁소', 'cream');
       s += text(26, 62, 15, goalLine(), 'cream');
       s += machine() + table() + lostBox() + guideSvg() + bubbleSvg() + fxSvg();
     }
+    if (screen === 'book') s += bookSvg();
     if (screen === 'story') s += storySvg();
     if (screen === 'result') s += resultSvg();
     if (screen === 'menu') s += menuSvg();
@@ -132,6 +148,7 @@
   }
 
   function goalLine() {
+    if (customer.finale) return customer.name + '   ' + (game.won ? '짝을 찾았어요' : game.open ? '문이 열렸어요! 도감을 뒤져요' : '문 열기까지 ' + game.folded.length + ' / ' + customer.goal);
     return customer.name + '   ' + (customer.unit || '짝') + ' ' + game.folded.length + ' / ' + game.totalPairs;
   }
 
@@ -153,6 +170,12 @@
       }
     }
     s += '<path d="M56 324 L63 317 L70 324 Z" fill="' + INK + '"/>' + text(76, 328, 12, '맨 앞', '');
+    if (customer.finale) {
+      const can = game.open && !game.won && game.digsLeft > 0;
+      s += btn('take', 40, 350, 68, 44, YELLOW, '꺼내기', 16) + btn('spin', 116, 350, 68, 44, PINK, '돌리기 ' + game.spinsLeft, 14);
+      s += btn('book-open', 192, 350, 70, 44, can ? '#C9A6E8' : CREAM, '뒤지기 ' + game.digsLeft, 14);
+      return s;
+    }
     s += btn('take', 40, 350, 104, 44, YELLOW, '꺼내기', 18);
     if (customer.spins > 0) s += btn('spin', 156, 350, 106, 44, PINK, '돌리기 ' + game.spinsLeft, 18);
     return s;
@@ -165,7 +188,9 @@
     for (let i = 0; i < 6; i++) {
       const sock = game.table[i];
       if (!sock) continue;
-      s += sockSvg(sock.kind, gx + (i % 3) * cw + (cw - 50) / 2, gy + Math.floor(i / 3) * ch + (ch - 65) / 2, 50, 65);
+      const cx = gx + (i % 3) * cw, cy = gy + Math.floor(i / 3) * ch;
+      s += sockSvg(sock.kind, cx + (cw - 50) / 2, cy + (ch - 65) / 2 - (sock.fixed ? 6 : 0), 50, 65, sock.set ? { set: sock.set } : null);
+      if (sock.fixed) s += '<rect x="' + (cx + 4) + '" y="' + (cy + 4) + '" width="' + (cw - 8) + '" height="' + (ch - 8) + '" rx="6" fill="none" stroke="' + YELLOW + '" stroke-width="4"/>' + text(cx + cw / 2, cy + ch - 9, 12, '할머니 양말', '', 'middle');
     }
     return s;
   }
@@ -189,6 +214,7 @@
     if (guide === 'front') return ring(36, 266, 52, 76) + ring(36, 346, 112, 52);
     if (guide === 'table') return ring(300, 78, 351, 212);
     if (guide === 'lost') return ring(300, 306, 354, 102);
+    if (guide === 'dig') return ring(186, 344, 82, 56);
     return '';
   }
 
@@ -222,9 +248,35 @@
     return s;
   }
 
+  function bookSvg() {
+    const cards = bookCards(), per = 8, pages = Math.max(1, Math.ceil(cards.length / per));
+    if (bookPage >= pages) bookPage = pages - 1;
+    const K = D.KEY_SOCK;
+    let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(36, 16, 608, 388, CREAM, 16, 4);
+    s += text(340, 50, 22, '통순이 뱃속 도감', '', 'middle') + text(340, 72, 14, '할머니 양말과 같은 짝을 골라요', '', 'middle');
+    s += sockSvg(K.kind, 56, 24, 22, 29, { set: K.set }) + text(48, 76, 12, '할머니 양말', '');
+    for (let i = 0; i < per; i++) {
+      const idx = bookPage * per + i, c = cards[idx];
+      if (!c) break;
+      const x = 66 + (i % 4) * 140, y = 88 + Math.floor(i / 4) * 122;
+      const used = game.dug.indexOf(c.set + ':' + c.kind) >= 0;
+      s += '<g' + (used ? ' opacity="0.35"' : ' data-act="dig" data-idx="' + idx + '" role="button" tabindex="0" aria-label="도감 ' + (idx + 1) + '번 고르기"') + '>' +
+        box(x, y, 128, 112, CARD_COLORS[idx % 4], 6, 3.5) + sockSvg(c.kind, x + 46, y + 10, 36, 47, { set: c.set }) +
+        text(x + 64, y + 78, 13, 'NO.' + ('00' + (idx + 1)).slice(-3), '', 'middle') + text(x + 64, y + 98, 11, D.CUSTOMERS[c.from].name, '', 'middle') + '</g>';
+    }
+    if (pages > 1) {
+      s += btn('book-prev', 66, 340, 90, 44, YELLOW, '이전', 16) + btn('book-next', 166, 340, 90, 44, YELLOW, '다음', 16);
+      s += text(300, 368, 14, (bookPage + 1) + ' / ' + pages, '');
+    }
+    s += btn('book-close', 500, 340, 114, 44, PINK, '닫기', 16);
+    return s;
+  }
+
   function demoSvg(kind) {
     let s = '';
-    if (kind === 'smelly') {
+    if (kind === 'door') {
+      s += sockSvg(4, 100, 140, 46, 60, { set: 'color' }) + '<rect x="84" y="128" width="78" height="86" rx="6" fill="none" stroke="' + YELLOW + '" stroke-width="4"/>' + text(122, 240, 14, '탁자 한 칸을 차지해요', '', 'middle');
+    } else if (kind === 'smelly') {
       s += sockSvg(0, 74, 150, 46, 60) + sockSvg(4, 140, 150, 46, 60) + text(130, 250, 14, '오른쪽이 냄새 양말', '', 'middle');
     } else {
       s += sockSvg(0, 62, 160, 40, 52) + sockSvg(0, 112, 160, 40, 52) + sockSvg(0, 162, 160, 40, 52);
@@ -257,14 +309,14 @@
   function resultSvg() {
     const g = game;
     let s = '<rect width="680" height="420" fill="' + INK + '" opacity="0.55"/>' + box(150, 40, 380, 340, CREAM, 14, 4);
-    s += text(340, 84, 24, customer.name + ' 끝', '', 'middle');
+    s += text(340, 84, 24, customer.finale && !g.won ? '아직 못 찾았어요' : customer.name + ' 끝', '', 'middle');
     s += text(340, 128, 32, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), '', 'middle');
-    s += text(340, 166, 16, '개어 낸 ' + (customer.unit || '짝') + ' ' + g.folded.length + ' / ' + g.totalPairs + '     외톨이 ' + g.lost.length + '짝', '', 'middle');
+    s += text(340, 166, 16, customer.finale ? '개어 낸 짝 ' + g.folded.length + ' / ' + customer.goal + '     뒤지기 ' + g.digsUsed + '번' : '개어 낸 ' + (customer.unit || '짝') + ' ' + g.folded.length + ' / ' + g.totalPairs + '     외톨이 ' + g.lost.length + '짝', '', 'middle');
     s += text(340, 190, 16, '최대 콤보 ' + g.maxCombo + '     동전 ' + g.coins, '', 'middle');
-    s += text(340, 222, 15, customer.after.join('\n'), '', 'middle');
+    s += text(340, 222, 15, (customer.finale && !g.won ? customer.failAfter : customer.after).join('\n'), '', 'middle');
     s += text(340, 300, 14, '지금까지 돌려준 양말 ' + returnedTotal() + '짝   외톨이 상자 ' + lostTotal() + '짝', '', 'middle');
     s += btn('again', 172, 318, 158, 44, YELLOW, '다시 하기', 18);
-    s += btn('next-customer', 350, 318, 158, 44, PINK, '다음 이야기', 18);
+    s += customer.finale ? btn('menu', 350, 318, 158, 44, PINK, '처음 화면', 18) : btn('next-customer', 350, 318, 158, 44, PINK, '다음 이야기', 18);
     return s;
   }
 
@@ -315,8 +367,10 @@
 
   // ---------- 진행 ----------
   function newGameFor() {
-    const order = customer.order || E.makeOrder(customer.kinds, customer.pairs, Math.floor(Math.random() * 1e6), customer.group);
-    game = E.newGame({ order: order, spins: customer.spins, pick: customer.tutorial ? 1 : PICK, seed: Math.floor(Math.random() * 1e6), group: customer.group || 2, smelly: customer.smelly || [] });
+    let order = customer.order || E.makeOrder(customer.kinds, customer.pairs, Math.floor(Math.random() * 1e6), customer.group);
+    if (customer.kindMap) order = order.map(function (k) { return customer.kindMap[k]; });
+    game = E.newGame({ order: order, spins: customer.spins, pick: customer.tutorial ? 1 : PICK, seed: Math.floor(Math.random() * 1e6), group: customer.group || 2, smelly: customer.smelly || [],
+      goal: customer.goal || 0, digs: customer.digs || 0, fixed: customer.goal ? D.KEY_SOCK : null, set: customer.set });
     reveal = { coins: !customer.tutorial, combo: !customer.tutorial, lost: !customer.tutorial };
     seen = {}; fx = []; mood = 'smile'; guide = null;
   }
@@ -357,6 +411,16 @@
           if (!seen.fold) { seen.fold = 1; reveal.coins = true; say(['짝 완성! 같은 무늬 둘이\n모이면 개져서 동전이 돼.']); }
           else if (e.streak >= 2 && !seen.combo) { seen.combo = 1; reveal.combo = true; say(['연달아 개면 콤보야!\n동전이 더 나와.']); }
         }
+      } else if (e.type === 'open') {
+        guide = 'dig'; setMood('cheer', 1400);
+        say(['배 속 문이 열렸어! 뒤지기를\n눌러서 도감을 뒤져 봐.']);
+      } else if (e.type === 'dig') {
+        guide = null;
+        say(['아니야... 남은 기회는 ' + e.left + '번.']);
+        setMood('oops', 1400);
+      } else if (e.type === 'match') {
+        setMood('cheer', 2000);
+        say(['찾았다! 이 양말이야!']);
       } else if (e.type === 'lost' && e.reason === 'overflow') {
         setMood('oops', 1400);
         if (customer.tutorial && !seen.lost) {
@@ -376,12 +440,18 @@
   }
 
   function endGame() {
+    if (customer.finale && !game.won) {
+      guide = null;
+      resultTimer = setTimeout(function () { screen = 'result'; render(); }, 900);
+      return;
+    }
     const prev = progress.best[customer.id] || 0;
     if (game.stars > prev) progress.best[customer.id] = game.stars;
     if (customer.tutorial) progress.tutorialDone = true;
     if (progress.done.indexOf(customer.id) < 0) progress.done.push(customer.id);
     const socksBack = game.folded.length * game.opts.group / 2; // 짝(두 짝=한 켤레) 단위로 센다
     if (socksBack >= (progress.bestFolded[customer.id] || 0)) { progress.bestFolded[customer.id] = socksBack; progress.lostBy[customer.id] = game.lost.length; }
+    if (!customer.finale) progress.lostSocks[customer.id] = game.lost.map(function (x) { return { set: customer.set, kind: x.kind }; });
     saveProgress();
     guide = null;
     // 판이 끝나면 먼저 돌려주는 장면, 그다음 결과
@@ -400,6 +470,19 @@
     if (E.spin(game)) { setMood('cheer', 600); say(['빙글빙글~']); render(); }
     else say([game.spinsLeft <= 0 ? '돌리기는 다 썼어.' : '돌릴 양말이 모자라.']);
   }
+  function doBookOpen() {
+    if (screen !== 'play' || game.over || !customer.finale) return;
+    if (!game.open) { say(['문은 짝을 ' + customer.goal + '번 개야 열려.']); render(); return; }
+    if (game.won || game.digsLeft <= 0) return;
+    bookPage = 0; guide = null; screen = 'book'; render();
+  }
+  function doDig(idx) {
+    if (screen !== 'book') return;
+    const c = bookCards()[idx];
+    if (!c) return;
+    screen = 'play';
+    onEvents(E.dig(game, c));
+  }
   function storyNext() {
     if (story.i < story.panels.length - 1) { story.i++; render(); }
     else if (story.after === 'result') { screen = 'result'; render(); }
@@ -411,6 +494,11 @@
     const a = el.getAttribute('data-act');
     if (a === 'take') doTake(+el.getAttribute('data-idx') || 0);
     else if (a === 'spin') doSpin();
+    else if (a === 'book-open') doBookOpen();
+    else if (a === 'dig') doDig(+el.getAttribute('data-idx'));
+    else if (a === 'book-close') { screen = 'play'; render(); }
+    else if (a === 'book-prev') { bookPage = Math.max(0, bookPage - 1); render(); }
+    else if (a === 'book-next') { bookPage++; render(); }
     else if (a === 'next') nextLine();
     else if (a === 'story-next') storyNext();
     else if (a === 'story-skip') { story.i = story.panels.length - 1; storyNext(); }
@@ -437,7 +525,8 @@
       if (f) { ev.preventDefault(); act(f); return; }
       if (screen === 'play') { ev.preventDefault(); doTake(0); }
       else if (screen === 'story') { ev.preventDefault(); storyNext(); }
-    } else if (ev.key === 'r' || ev.key === 'R') { doSpin(); }
+    } else if (ev.key === 'Escape' && screen === 'book') { screen = 'play'; render(); }
+    else if (ev.key === 'r' || ev.key === 'R') { doSpin(); }
   });
 
   // 글꼴이 늦게 와도 다시 그린다
@@ -451,5 +540,5 @@
   } else {
     openCustomer('first');
   }
-  window.__sock = { get game() { return game; }, take: doTake, spin: doSpin, open: openCustomer, begin: beginPlay, storyNext: storyNext, get screen() { return screen; } };
+  window.__sock = { get game() { return game; }, take: doTake, spin: doSpin, bookOpen: doBookOpen, dig: doDig, cards: bookCards, open: openCustomer, begin: beginPlay, storyNext: storyNext, get screen() { return screen; } };
 })();
