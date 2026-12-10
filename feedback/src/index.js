@@ -34,7 +34,8 @@ export class Box extends DurableObject {
 const box = (env) => env.BOX.get(env.BOX.idFromName('main'));
 
 async function handlePost(request, env, cors) {
-  if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY) return new Response('too large', { status: 413, headers: cors });
+  const len = request.headers.get('Content-Length'); // 길이를 밝히지 않은 요청은 읽기 전에 거절한다
+  if (len === null || !(Number(len) <= MAX_BODY)) return new Response('too large', { status: 413, headers: cors });
   const fb = parseFeedback(await request.text());
   if (!fb) return new Response('bad request', { status: 400, headers: cors });
   const who = request.headers.get('CF-Connecting-IP') || '';
@@ -46,7 +47,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/list' && request.method === 'GET') {
-      const key = request.headers.get('x-feedback-key') ?? url.searchParams.get('key');
+      const key = request.headers.get('x-feedback-key'); // 주소에 키를 넣으면 기록에 남아서 헤더로만 받는다
       if (!env.FEEDBACK_KEY || !sameKey(key, env.FEEDBACK_KEY)) return new Response('not found', { status: 404 });
       return box(env).fetch('https://box/list');
     }
