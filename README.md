@@ -36,6 +36,14 @@
 <sub>방탈출 · 도트 · 1인 · <a href="https://jicongjy.github.io/games/xmas-room/">플레이</a></sub>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+<b><a href="https://jicongjy.github.io/games/sock-laundry/">짝 잃은 양말 세탁소</a></b><br>
+서른 살 세탁기 통순이가 삼킨 양말을 짝 맞춰 주인에게 돌려주는 손그림 정리 게임<br>
+<sub>정리 게임 · 1인 · <a href="https://jicongjy.github.io/games/sock-laundry/">플레이</a></sub>
+</td>
+<td width="50%"></td>
+</tr>
 </table>
 <!-- GAMES:END -->
 
