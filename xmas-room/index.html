@@ -38,7 +38,7 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 #dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 #dots i{width:7px;height:7px;background:#fff4de55;border:2px solid #000;display:block}
 #dots i.on{background:var(--gold)}
-#toast{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:var(--gold);color:var(--ink);border:2px solid #000;padding:6px 10px;font-size:14px;z-index:3;display:none;max-width:92%;text-align:center;box-shadow:0 3px 0 #000}
+#toast{position:absolute;left:50%;top:50px;transform:translateX(-50%);background:var(--gold);color:var(--ink);border:2px solid #000;padding:6px 10px;font-size:14px;z-index:3;display:none;max-width:92%;text-align:center;box-shadow:0 3px 0 #000}
 /* 대사줄 */
 #msg{flex:none;height:76px;overflow-y:auto;padding:7px 10px;background:var(--panel);border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--rim);line-height:1.45}
 /* 아래: 가진 물건과 도구 */
@@ -58,30 +58,46 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 /* 팝업 */
 #ov{position:fixed;inset:0;background:rgba(10,6,12,.82);display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
 #ov.show{display:flex}
-#ov.zoom{background:transparent;padding:0;display:flex}
 .card{background:var(--cream);color:var(--ink);border:3px solid #000;box-shadow:0 0 0 3px var(--rim);max-width:520px;width:100%;max-height:90vh;max-height:90dvh;overflow:auto;padding:16px;margin:8px}
-#ov.zoom .card{max-width:none;max-height:none;height:100%;margin:0;box-shadow:none;padding:8px 10px}
 .card h2{margin:0 0 8px;font-size:14px;color:var(--wine);border-bottom:2px dotted #c9b38a;padding-bottom:4px}
 .card p{line-height:1.6;margin:8px 0;font-size:14px}
-#ov.zoom .card h2{margin:0 0 4px}
-#ov.zoom .card p{margin:4px 0;line-height:1.5}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
-#ov.zoom .row{margin:6px 0;gap:6px}
-#ov.zoom .memo{padding:6px 10px;line-height:1.5}
-#ov.zoom .btn{min-height:38px;padding:4px 12px}
-.zback{margin:0 0 6px}
 .card .btn{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #d9c7a8,0 3px 0 #000}
 .card .btn.pri{background:var(--wine);color:#fff;box-shadow:inset 0 0 0 2px #c4707c,0 3px 0 #000}
-.slot{width:56px;height:56px;border:3px dashed #8a6f4a;display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}
-.tag{padding:8px 12px;border:3px solid #000;background:#fff;cursor:pointer;font-family:inherit;font-size:14px;box-shadow:0 3px 0 #000;color:var(--ink);border-radius:0}
-.tag.sel{background:var(--gold)}
-.tag:disabled{opacity:.35}
-.memo{background:#fffbe8;border:3px dashed #8a6f4a;padding:10px 12px;line-height:1.7}
 .small{font-size:14px;color:#6b5a48}
 .shake{animation:sh .3s steps(4)}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.brick{width:84px;height:54px;border:4px solid #000;cursor:pointer;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35);border-radius:0}
 .px{image-rendering:pixelated;image-rendering:crisp-edges}
+/* 확대 장면: 그림 위에 칸을 고정 위치로 놓는다(칸 크기는 글자 길이와 상관없이 일정) */
+#zf{position:absolute;inset:0;z-index:4;background:#0b0710;display:none;align-items:center;justify-content:center;container-type:size}
+#zf.show{display:flex}
+#zbox{position:relative;width:min(100cqw,80cqh);aspect-ratio:4/5;flex:none}
+#zcv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#zcells{position:absolute;inset:0}
+.zback{position:absolute;left:6px;top:6px;z-index:2;min-width:76px;min-height:40px}
+.zc{position:absolute;display:flex;align-items:center;justify-content:center;padding:0;margin:0;font-family:inherit;font-size:14px;color:var(--ink);background:#fff4de;border:3px solid #000;box-shadow:inset 0 0 0 2px #d9c7a8,0 3px 0 #000;border-radius:0;cursor:pointer;line-height:1.2;overflow:hidden}
+.zc:disabled{opacity:.4;cursor:default}
+.zc.slot{background:rgba(255,255,255,.1);border:3px dashed #ffd34d;box-shadow:none}
+.zc.slot.filled{border-style:solid;background:#fff4de}
+.zc.filled{background:#fff4de}
+.zc.sel{background:var(--gold)}
+.zc.pri{background:var(--wine);color:#fff;box-shadow:inset 0 0 0 2px #c4707c,0 3px 0 #000}
+.zc.brick{border:4px solid #000;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.zc.pip{background:#2b1b24;border:2px solid #8a6f4a;box-shadow:none;cursor:default}
+.zc.pip.on{background:var(--gold);border-color:#000}
+.zc.paper{display:block;padding:8px 10px;background:#fffbe8;border:3px dashed #8a6f4a;box-shadow:none;cursor:default;line-height:1.45}
+.zc.paper b{color:var(--wine)}
+.zc .zn{color:#8a6f4a}
+.hud{position:absolute;top:6px;z-index:3}
+#mapBtn{left:6px;min-height:34px;height:34px;padding:0 12px}
+#pname{right:6px;background:rgba(21,16,27,.75);border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--rim);padding:6px 10px;font-size:14px;pointer-events:none}
+#fx{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6}
+#fx.go{animation:fxa .35s steps(4)}
+@keyframes fxa{0%{opacity:1}100%{opacity:0}}
+.nav.off{display:none}
+.mapgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.mapb{height:56px}
+.card .btn.mapb.here{background:var(--gold)}
 .note{border:3px solid #000;background:#fff;padding:10px 12px;margin:8px 0}
 .note h3{margin:0 0 6px;font-size:14px;color:var(--wine)}
 .note p{margin:4px 0;font-size:14px}
@@ -102,7 +118,7 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 <div id="app">
   <h1 class="sr">12월 24일이 끝나지 않는 집</h1>
   <div id="timebar"></div>
-  <div id="stage"><div id="wrap"><div id="scene"><button class="btn nav" id="prev" aria-label="왼쪽 보기">◀</button><button class="btn nav" id="next" aria-label="오른쪽 보기">▶</button><div id="pan"><canvas id="cv" width="200" height="125"></canvas><div id="labels"></div></div><div id="dots"></div><div id="toast"></div></div></div></div>
+  <div id="stage"><div id="wrap"><div id="scene"><button class="btn nav" id="prev" aria-label="왼쪽 보기">◀</button><button class="btn nav" id="next" aria-label="오른쪽 보기">▶</button><div id="pan"><canvas id="cv" width="200" height="125"></canvas><div id="labels"></div></div><div id="dots"></div><button class="btn hud" id="mapBtn" aria-label="지도" style="display:none">지도</button><div class="hud" id="pname" style="display:none"></div><div id="zf"><button class="btn zback" data-close="1">⟵ 뒤로</button><div id="zbox"><canvas id="zcv" width="100" height="125"></canvas><div id="zcells"></div></div></div><div id="fx"></div><div id="toast"></div></div></div></div>
   <div id="msg"></div>
   <div id="dock">
     <div id="inv"></div>
@@ -145,14 +161,15 @@ const HINTS={
   bricks:['서랍을 열면 소리가 나는 물건이 있다. 소리는 눈으로도 볼 수 있다.','오르골의 음표 색을 순서대로 기억한다. 벽난로는 식은 뒤에야 만질 수 있다.','새벽에 벽돌을 빨강, 노랑, 파랑, 노랑 순서로 누른다.'],
   final:['트리에도 식탁에도 아직 빠진 것이 있다.','가족이 다 앉은 식탁과 별이 켜진 트리가 필요하다.','별은 트리 꼭대기에 올리고, 오르골은 식탁에 올려놓는다.']
 };
-const MSG0='저녁의 거실이다. 반짝이는 곳을 눌러 보자.';
+const MSG0='저녁의 거실이다. 눌러 볼 곳을 찾아보자.';
 
 /* ===== 상태 ===== */
-const SAVE_V=2; // 저장 구조 버전. 규칙이 크게 바뀔 때만 올린다(옛 저장은 지우지 않고 백업)
+const SAVE_V=3; // 저장 구조 버전. 규칙이 크게 바뀔 때만 올린다(옛 저장은 지우지 않고 백업)
 function fresh(){return{v:SAVE_V,face:1,time:'eve',
   deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,
   // 재설계 M3에서 쓰는 칸(M2에서 구조만 준비): 병 소리, 시계 상자, 태엽, 외투, 이름표 배치와 한밤 결과, 케이크, 초
   bottles:{lo:false,mid:false,hi:false},clockKey:false,wound:false,coat:false,seatPlaced:null,seatResult:null,cake:false,candles:false,candleLitAt:null,
+  place:'living',visited:{living:1},flags:{yardKey:false,shovel:false,chimney:false,boiler:false,atticStairs:false},
   hints:{tree:0,seats:0,bricks:0,final:0,wind:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
 function progressOf(s){return s.time!=='eve'||!!(s.deco||s.key||s.drawer||s.orgel||s.seated||s.star||s.starOn||s.hintsUsed>0)}
 let LEGACY=null; // 옛 저장이 있었을 때 인트로에서 한 번 알린다
@@ -162,7 +179,7 @@ function loadState(){
   if(!o||typeof o!=='object'||Array.isArray(o)){store.set('backup:bad',j);return fresh()}
   if(o.v===SAVE_V){
     const f=fresh(),s=Object.assign(f,o);
-    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);
+    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);s.flags=Object.assign(fresh().flags,o.flags);if(!s.visited||typeof s.visited!=='object')s.visited={living:1};
     if(!Array.isArray(s.notes))s.notes=[];if(!s.seen||typeof s.seen!=='object')s.seen={};if(![0,1,2].includes(s.face))s.face=1;
     return s;
   }
@@ -301,44 +318,152 @@ function drawTable(t,f){
   }
   if(t==='mid'&&!S.seated){R(130,100,9,3,'#fffbe8');R(130,102,9,1,'#c9b890')}
 }
-const SPK={clock:[119,3],tree:[79,43],fire:[27,63],drawer:[158,72],table:[105,98]};
-function wantSparkle(k){
-  if(S.ended||!S.intro)return false;
+/* ===== 장소(6곳)와 그리기 ===== */
+const T3=(t,a,b,c)=>t==='eve'?a:t==='mid'?b:c;
+function box(x,y,w,h,c,e){if(e)R(x-1,y-1,w+2,h+2,e);R(x,y,w,h,c)}
+function skyBand(y0,y1,pal){for(let y=y0;y<y1;y++){const k=(y-y0)/(y1-y0);R(0,y,W,1,k<.4?pal.skyA:k>.7?pal.skyB:(y%2?pal.skyA:pal.skyB))}}
+// 한 화면짜리 장소는 가로 61~139(좁은 폰 기준)에 눌러 볼 곳을 모은다. 양옆은 장식만 둔다.
+function drawKitchen(t,f){
+  const pal=PAL[t],wall=T3(t,'#efd9a8','#4a5078','#e6e0cf'),tile=T3(t,'#e3c88f','#40466c','#d6cfbb');
+  const fa=T3(t,'#b9855a','#3a3052','#a58564'),fb=T3(t,'#a9764c','#31294a','#957554');
+  R(0,0,W,90,wall);for(let y=6;y<66;y+=8)for(let x=((y/8)%2)*6;x<W;x+=12)R(x,y,10,1,tile);
+  R(0,90,W,35,fa);for(let y=0;y<35;y+=7)for(let x=0;x<W;x+=14)if(((x/14)+(y/7))%2)R(x,90+y,14,7,fb);R(0,89,W,2,'#2b1b24');
+  box(62,34,14,58,'#dfe6ea','#2b1b24');R(62,56,14,1,'#2b1b24');R(72,40,1,10,'#8a97a0');R(72,60,1,16,'#8a97a0');
+  box(95,20,24,24,'#2b1b24','#5a3523');for(let y=0;y<20;y++)R(97,22+y,20,1,y<8?pal.skyA:pal.skyB);R(106,22,2,20,'#5a3523');R(97,31,20,2,'#5a3523');R(93,44,28,2,'#7a4a2f');
+  if(t==='mid')P(112,26,'#fff');
+  R(80,30,10,14,'#fffbe8');R(80,30,10,4,'#d63a3a');for(let i=0;i<3;i++)for(let j=0;j<3;j++)P(82+j*3,36+i*3,'#2b1b24');
+  R(76,70,48,22,'#8d5a42');R(76,66,48,4,T3(t,'#fff4de','#9aa0c0','#f4efe2'));R(76,70,48,1,'#2b1b24');R(99,70,1,22,'#5a3523');R(76,81,48,1,'#5a3523');
+  [[85,75],[85,86],[112,75]].forEach(([x,y])=>R(x,y,3,2,'#ffd34d'));
+  R(79,63,14,3,'#9aa6b0');R(85,57,1,6,'#9aa6b0');R(85,57,4,1,'#9aa6b0');
+  box(102,74,18,16,'#3a3a44','#2b1b24');R(104,77,14,10,t==='mid'?'#1a1a24':'#6a5a4a');
+  R(103,58,7,8,'#7a7a86');R(103,58,7,2,'#a8a8b4');R(112,60,6,6,'#7a7a86');R(112,60,6,2,'#a8a8b4');
+  box(124,38,14,52,'#5a3523','#2b1b24');R(126,40,10,50,T3(t,'#ffe3a0','#6a5a3a','#f1e2b8'));R(133,64,2,3,'#ffd34d');
+}
+function drawYard(t,f){
+  const pal=PAL[t],snow=T3(t,'#f4e6e0','#9aa6d0','#f2f6fa'),snow2=T3(t,'#e0c8c4','#7f8ab8','#dfe7ee');
+  skyBand(0,70,pal);
+  if(t==='mid'){spr(['.ooo.','ooXo.','oXXo.','ooXX.','.ooo.'].map(r=>r.replace(/o/g,'X')),120,12,{X:'#fff6c8'});for(let i=0;i<10;i++)P(40+((i*17)%120),6+((i*9)%30),'#fff')}
+  [[40,16],[62,22],[142,20],[168,14],[20,18]].forEach(([cx,h])=>{for(let r=0;r<h;r++){const hw=Math.floor(r*5/h)+1+Math.floor(r/4);R(cx-hw,70-h+r,hw*2+1,1,r%4===0?T3(t,'#3d7a50','#1f3d4a','#5a8a6a'):T3(t,'#2a5a3c','#16303a','#4a7a5a'))}});
+  R(0,68,W,57,snow);R(0,68,W,1,'#fff');for(let x=0;x<W;x+=9)R(x+((x*7)%5),76+((x*3)%40),4,1,snow2);
+  R(20,34,66,40,'#a8643f');for(let y=36;y<74;y+=4)R(20,y,66,1,'#8a4f33');R(16,28,74,8,'#6a3a2a');R(16,28,74,2,'#fff');
+  box(62,42,16,32,'#4a1f18','#2b1b24');R(64,44,12,30,'#8a3a2f');R(73,58,2,2,'#ffd34d');
+  R(34,46,14,10,t==='dawn'?'#cfd8de':'#ffd9a0');R(40,46,1,10,'#5a3523');R(34,50,14,1,'#5a3523');
+  R(110,46,36,30,'#7a4a2f');for(let x=110;x<146;x+=4)R(x,46,1,30,'#5a3523');R(106,40,44,8,'#5a3523');R(106,40,44,2,'#fff');
+  box(116,54,18,22,'#3a2418','#2b1b24');R(116,64,18,1,'#9aa6b0');R(130,62,2,3,'#ffd34d');
+  R(84,94,26,14,'#6a4a3a');R(84,94,26,2,'#fff');R(96,94,2,14,'#3b2418');R(90,100,3,2,'#ffd34d');R(101,100,3,2,'#ffd34d');
+  R(64,88,1,10,'#7a4a2f');R(74,88,1,10,'#7a4a2f');R(62,90,16,1,'#7a4a2f');R(62,94,16,1,'#7a4a2f');
+  for(let i=0;i<18;i++)P((i*47+f*(1+i%3))%W,(i*29+f*2)%110,'#fff');
+}
+function drawCellar(t,f){
+  R(0,0,W,125,'#2e2d3a');
+  for(let y=0;y<90;y+=6){R(0,y,W,1,'#232230');for(let x=((y/6)%2)*8;x<W;x+=16)R(x,y,1,6,'#232230')}
+  R(0,90,W,35,'#3b3a48');for(let x=0;x<W;x+=10)R(x,90,1,35,'#2c2b38');R(0,89,W,2,'#1c1b26');
+  box(62,44,22,46,'#6a6e78','#1c1b26');R(64,46,2,42,'#9aa0aa');R(72,52,8,6,'#1c1b26');P(75,55,S.flags.boiler?'#ff8a1f':'#5a3523');R(66,34,16,3,'#9a6a40');R(68,34,4,10,'#9a6a40');
+  R(90,46,32,3,'#7a4a2f');R(90,66,32,3,'#7a4a2f');
+  [[94,'#d63a3a',6],[103,'#e6c330',10],[112,'#3a74d6',14]].forEach(([x,c,h])=>{R(x,52,7,12,'#8fb7c8');R(x+1,64-h+1,5,h-1,c);R(x+2,49,3,3,'#8fb7c8')});
+  box(90,80,16,12,'#8d5a42','#1c1b26');box(108,76,14,16,'#7a4a2f','#1c1b26');
+  R(124,24,2,68,'#9a6a40');R(136,24,2,68,'#9a6a40');for(let y=28;y<90;y+=8)R(126,y,10,2,'#b88a58');
+  R(120,8,22,16,T3(t,'#f2c890','#4a5a8a','#cfe6f5'));
+  ctx.fillStyle='rgba(8,6,16,.3)';ctx.fillRect(0,0,W,H);
+}
+function drawFireIn(t,f){
+  R(0,0,W,125,'#17100f');
+  for(let y=0;y<125;y+=8){R(0,y,W,1,'#2b1d1a');for(let x=((y/8)%2)*10;x<W;x+=20)R(x,y,1,8,'#2b1d1a')}
+  for(let y=0;y<56;y++){const hw=Math.round(22-y*0.12);R(100-hw,y,hw*2,1,'#0c0807')}
+  for(let y=0;y<10;y++)R(88,y,24,1,PAL[t].skyA);
+  R(88,6,2,76,'#5a5a64');R(110,6,2,76,'#5a5a64');[14,26,38,50,62,74].forEach(y=>{R(88,y,24,2,'#5a5a64');R(88,y,24,1,'#8a8a94')});
+  R(0,96,W,29,'#26211f');for(let i=0;i<30;i++)P((i*29)%W,98+((i*7)%24),'#3a3331');
+  R(72,92,56,6,'#3b3b44');R(76,89,48,3,'#9a9aa3');
+  R(72,106,56,14,'#e8b98a');R(72,106,56,2,'#fff4de');
+}
+function drawAttic(t,f){
+  const pal=PAL[t];
+  R(0,0,W,125,'#3b2a22');
+  for(let y=0;y<44;y++){R(y*1.5,y,3,1,'#6a4a38');R(W-3-y*1.5,y,3,1,'#6a4a38')}
+  R(0,44,W,3,'#6a4a38');for(let x=0;x<W;x+=10)R(x,48,1,48,'#2e2019');
+  R(0,96,W,29,'#6a4a38');for(let x=0;x<W;x+=18)R(x,96,1,29,'#4e3628');R(0,95,W,2,'#2e2019');
+  for(let yy=-13;yy<=13;yy++){const hw=Math.round(Math.sqrt(169-yy*yy));R(100-hw,60+yy,hw*2,1,yy%2?pal.skyA:pal.skyB)}
+  R(99,47,2,26,'#5a3523');R(86,59,28,2,'#5a3523');
+  if(t==='mid'){ctx.fillStyle='rgba(255,246,200,.22)';for(let y=74;y<96;y++){const w=14+(y-74);ctx.fillRect(100-w/2,y,w,1)}}
+  box(62,86,24,20,'#7a4a2f','#1c1b26');R(62,92,24,2,'#ffd34d');R(72,90,4,5,'#ffd34d');
+  box(108,78,26,18,'#8d5a42','#1c1b26');box(116,66,14,12,'#a8683f','#1c1b26');
+  R(100,0,1,16,'#9a9aa3');R(97,16,7,6,'#ffe9a8');
+  R(110,100,28,20,'#1c1b26');for(let y=102;y<120;y+=4)R(112,y,24,2,'#9a6a40');
+}
+const PLACES={
+  living:{name:'거실',faces:3,live:true,draw:drawLiving},
+  kitchen:{name:'부엌',faces:1,live:false,draw:drawKitchen},
+  yard:{name:'마당',faces:1,live:false,draw:drawYard},
+  cellar:{name:'지하실',faces:1,live:false,draw:drawCellar},
+  fire:{name:'벽난로 속',faces:1,live:false,draw:drawFireIn},
+  attic:{name:'다락방',faces:1,live:false,draw:drawAttic}
+};
+const ORDER=['living','kitchen','yard','cellar','fire','attic'];
+// ?dev=1: 아직 열지 않은 장소의 출입구를 보인다(잠금은 그대로). ?dev=2: 잠금도 무시한다. 개발 확인용이다.
+const DEV=(()=>{const m=/[?&]dev=(\d)/.exec(location.search);return m?+m[1]:0})();
+const isLive=id=>PLACES[id].live||DEV>0;
+function lockMsg(id){ // null이면 들어갈 수 있다
+  if(DEV>=2)return null;
+  if(id==='yard'&&!S.flags.yardKey)return'문은 굳게 닫혀 있다. 밖에서 눈 밟는 소리가 들린다.';
+  if(id==='cellar'&&!S.flags.shovel)return'해치가 눈에 덮여 열리지 않는다.';
+  if(id==='fire'&&!RULES.fireTouchable(S.time))return RULES.fire(S.time)==='blaze'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.';
+  if(id==='attic'&&!S.flags.chimney)return'굴뚝 위로는 아직 올라갈 수 없다.';
+  return null;
+}
+const EXITTO={kdoor:'kitchen',door:'yard',y_hatch:'cellar',f_up:'attic'};
+const HITS={
+  living:[['clock',HIT.clock],['tree',HIT.tree],['fire',HIT.fire],['kdoor',[142,24,22,42]],['drawer',HIT.drawer],['door',HIT.door],['table',HIT.table]],
+  kitchen:[['k_out',[124,38,14,52]]],
+  yard:[['y_house',[62,42,16,32]],['y_hatch',[84,92,26,16]],['y_shed',[116,54,18,22]]],
+  cellar:[['c_up',[122,22,16,70]]],
+  fire:[['f_down',[72,98,56,24]],['f_up',[80,4,40,36]]],
+  attic:[['a_down',[110,94,28,26]]]
+};
+function hitList(){return HITS[S.place].filter(([k])=>k!=='kdoor'||isLive('kitchen'))}
+const SPK={clock:[119,3],tree:[79,43],fire:[27,63],drawer:[158,72],table:[105,98],door:[190,50],kdoor:[153,40]};
+let peekUntil=0;
+function peekOn(){return Date.now()<peekUntil}
+function peekWant(k){ // "누를 곳 보기"에서 표시할 곳(평소에는 반짝임을 쓰지 않는다)
   const t=S.time,sn=x=>!S.seen[x];
   if(k==='clock')return sn('clock');
   if(k==='tree'){if(S.starOn)return false;if(S.star&&S.deco)return true;return sn('tree'+t)}
   if(k==='fire'){if(S.star)return false;return sn('fire'+t)}
   if(k==='drawer'){if(S.drawer)return false;if(S.key)return true;return sn('drawer')}
   if(k==='table'){if(S.seated)return S.orgel&&S.starOn;return sn('table'+t)}
+  if(EXITTO[k]){const to=EXITTO[k];return isLive(to)&&!S.visited[to]&&!lockMsg(to)}
   return false;
 }
 function drawSparkles(f){
-  Object.keys(SPK).forEach(k=>{
-    if(!wantSparkle(k))return;
-    const [x,y]=SPK[k];
+  if(!peekOn())return;
+  hitList().forEach(([k,r])=>{
+    if(!peekWant(k))return;
+    const [x,y]=SPK[k]||[Math.round(r[0]+r[2]/2),Math.round(r[1]+r[3]/2)];
     if(f%2){P(x,y,'#fff');[[-1,0],[1,0],[0,-1],[0,1]].forEach(([a,b])=>P(x+a,y+b,'#ffd34d'))}
     else{P(x,y,'#fff');[-2,-1,1,2].forEach(a=>{P(x+a,y,a%2?'#fff':'#ffd34d');P(x,y+a,a%2?'#fff':'#ffd34d')})}
   });
 }
-function draw(){
-  const t=S.time,f=frame,pal=PAL[t];
+function drawLiving(t,f){
+  const pal=PAL[t];
   R(0,0,W,90,pal.wall);
   for(let y=4;y<90;y+=8)for(let x=((y/8)%2)*4;x<W;x+=8)P(x,y,pal.dot);
   R(0,73,W,17,pal.wains);R(0,73,W,1,'#2b1b24');R(0,74,W,1,'#d9b48a');
   for(let x=0;x<W;x+=20)R(x,76,1,12,'#2b1b24');
   R(0,90,W,35,pal.floor);R(0,89,W,2,'#5a3523');
   [96,103,111,119].forEach((y,i)=>{R(0,y,W,1,pal.floor2);for(let x=(i*37)%50;x<W;x+=50)R(x,y-6<90?90:y-6,1,6,pal.floor2)});
-  drawWindow(t,f);drawClock(t);drawFire(t,f);drawTree(f);drawDrawer();drawDoor();drawTable(t,f);drawSparkles(f);
+  drawWindow(t,f);drawClock(t);drawFire(t,f);drawTree(f);
+  if(isLive('kitchen')){R(141,23,24,44,'#5a3523');R(143,25,20,42,T3(t,'#ffe3a0','#6a5a3a','#f1e2b8'));R(143,25,20,1,'#fff');R(158,48,2,3,'#ffd34d')}
+  drawDrawer();drawDoor();drawTable(t,f);
   if(t==='mid'){ctx.fillStyle='rgba(10,10,40,.12)';ctx.fillRect(0,0,W,H)}
 }
 let frame=0;
+function draw(){PLACES[S.place].draw(S.time,frame);drawSparkles(frame)}
 function drawLabels(){
   const el=document.getElementById('labels');
-  el.innerHTML=S.seated?CHX.map((x,i)=>`<div class="lb" style="left:${x/W*100}%;top:${94/H*100}%">${SEAT_ANS[i]}</div>`).join(''):'';
+  el.innerHTML=(S.place==='living'&&S.seated)?CHX.map((x,i)=>`<div class="lb" style="left:${x/W*100}%;top:${94/H*100}%">${SEAT_ANS[i]}</div>`).join(''):'';
 }
 function hitTest(e){
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
-  for(const k of ['clock','tree','fire','drawer','door','table']){const [a,b,w,h]=HIT[k];if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return k}
+  for(const [k,[a,b,w,h]] of hitList()){if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return k}
   return null;
 }
 
@@ -356,32 +481,56 @@ const ICONMAP={
 };
 function icon(n){const d=ICONMAP[n];let r='';d.m.forEach((row,y)=>{for(let x=0;x<row.length;x++){const c=d.p[row[x]];if(c)r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`}});return`<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
 
-/* ===== 3면 이동 (200폭 그림을 장면 비율에 맞춘 창으로 본다) ===== */
-const OBJX={fire:28,clock:113,tree:75,table:105,drawer:157,door:190};
+/* ===== 장소 이동과 3면 보기 (거실만 3면, 나머지는 한 화면) ===== */
 function winW(){const e=document.getElementById('scene');return e.clientHeight?Math.min(W,e.clientWidth/e.clientHeight*H):100}
 function faceOff(i){return i*(W-winW())/2}
 function applyFace(){
-  const f=S.face,off=faceOff(f),ww=winW();
-  document.getElementById('pan').style.transform=`translateX(${-off/W*100}%)`;
-  document.getElementById('dots').innerHTML=[0,1,2].map(i=>`<i class="${i===f?'on':''}"></i>`).join('');
+  const multi=PLACES[S.place].faces>1,f=multi?S.face:1;
+  document.getElementById('pan').style.transform=`translateX(${-faceOff(f)/W*100}%)`;
+  document.getElementById('dots').innerHTML=multi?[0,1,2].map(i=>`<i class="${i===f?'on':''}"></i>`).join(''):'';
   const prev=document.getElementById('prev'),next=document.getElementById('next');
-  prev.disabled=f===0;next.disabled=f===2;
-  const hot=Object.keys(OBJX).filter(wantSparkle);
-  prev.classList.toggle('hot',hot.some(k=>OBJX[k]<off+8));
-  next.classList.toggle('hot',hot.some(k=>OBJX[k]>off+ww-8));
+  prev.classList.toggle('off',!multi);next.classList.toggle('off',!multi);
+  prev.disabled=!multi||f===0;next.disabled=!multi||f===2;
+  updateHot();
 }
-function setFace(n){if(S.ended||n<0||n>2||n===S.face)return;S.face=n;applyFace();save()}
+function updateHot(){
+  const prev=document.getElementById('prev'),next=document.getElementById('next');
+  if(PLACES[S.place].faces<2||!peekOn()){prev.classList.remove('hot');next.classList.remove('hot');return}
+  const off=faceOff(S.face),ww=winW(),xs=hitList().filter(([k])=>peekWant(k)).map(([k,r])=>r[0]+r[2]/2);
+  prev.classList.toggle('hot',xs.some(x=>x<off+8));next.classList.toggle('hot',xs.some(x=>x>off+ww-8));
+}
+function setFace(n){if(S.ended||PLACES[S.place].faces<2||n<0||n>2||n===S.face)return;S.face=n;applyFace();save()}
 document.getElementById('prev').addEventListener('click',()=>setFace(S.face-1));
 document.getElementById('next').addEventListener('click',()=>setFace(S.face+1));
 let swipeX=null,swiped=false;
 const sceneEl=document.getElementById('scene');
-sceneEl.addEventListener('pointerdown',e=>{swipeX=e.clientX;swiped=false});
+sceneEl.addEventListener('pointerdown',e=>{swipeX=Z.isOpen()?null:e.clientX;swiped=false});
 sceneEl.addEventListener('pointerup',e=>{if(swipeX===null)return;const dx=e.clientX-swipeX;swipeX=null;if(Math.abs(dx)>40){swiped=true;setFace(S.face+(dx<0?1:-1))}});
 sceneEl.addEventListener('pointercancel',()=>{swipeX=null});
 
+const ARRIVE={living:'거실이다.',kitchen:'부엌이다. 냉장고와 오븐이 있다.',yard:'눈 쌓인 마당이다. 헛간과 지하실 해치가 보인다.',cellar:'지하실이다. 어둡고 서늘하다.',fire:'벽난로 속이다. 재 냄새가 난다. 위로 굴뚝이 뚫려 있다.',attic:'다락방이다. 먼지 냄새가 난다.'};
+function fx(){const e=document.getElementById('fx');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
+function goto(id,face){
+  if(S.ended)return false;
+  const m=lockMsg(id);if(m){say(m);return false}
+  closeAll();S.place=id;S.visited[id]=1;S.face=id==='living'&&face!==undefined?face:1;
+  fx();S.msg=ARRIVE[id];render();return true;
+}
+function hud(){
+  const show=ORDER.filter(isLive).length>1;
+  document.getElementById('mapBtn').style.display=show?'':'none';
+  const pn=document.getElementById('pname');pn.style.display=show?'':'none';pn.textContent=PLACES[S.place].name;
+}
+function mapModal(){
+  let h='<h2>지도</h2><div class="mapgrid">';
+  ORDER.forEach(id=>{const ok=isLive(id)&&S.visited[id];h+=`<button class="btn mapb ${S.place===id?'here':''}" data-go="${id}" ${ok?'':'disabled'}>${ok?PLACES[id].name:'???'}</button>`});
+  h+='</div><p class="small">가 본 곳으로 바로 이동한다.</p>';
+  open(h);
+}
+
 /* ===== 화면 갱신 ===== */
 function render(){
-  draw();drawLabels();applyFace();
+  draw();drawLabels();applyFace();hud();
   document.getElementById('timebar').innerHTML=TIMES.map(([k,n])=>`<button class="btn tbtn ${S.time===k?'on':''}" data-time="${k}">${icon({eve:'sun',mid:'moon',dawn:'dawn'}[k])}<span>${n}</span></button>`).join('');
   const items=[];
   if(S.key&&!S.drawer)items.push(['key','서랍 열쇠']);
@@ -396,15 +545,17 @@ const TIMEMSG={eve:'저녁이다. 벽난로 불이 활활 타고, 식탁은 막 
 function setTime(k){
   if(S.ended)return;
   if(S.time===k)return;
-  if(ov.classList.contains('show'))close();
+  closeAll();
   S.time=k;S.seen.clock=1;onTimeEnter(k);
-  S.msg=TIMEMSG[k];render();
+  if(S.place==='fire'&&lockMsg('fire')){S.place='living';S.face=0;S.msg=RULES.fire(k)==='blaze'?'불길이 되살아나 거실로 밀려 나왔다.':'잔불이 뜨거워 거실로 나왔다.'}
+  else S.msg=S.place==='living'?TIMEMSG[k]:'시간이 '+TIMES.find(t=>t[0]===k)[1]+'으로 바뀌었다.';
+  render();
 }
 
 /* ===== 단서 노트 ===== */
 const NOTES={
   loop:{title:'이상한 시계',body:()=>'<p>시계를 돌리면 <b>저녁, 한밤, 새벽</b>의 거실을 오갈 수 있다.</p><p>시간이 되돌아가도 이 노트는 그대로 남는다.</p>',done:()=>false},
-  tree:{title:'한밤의 트리 장식',body:()=>'<div class="row">'+TREE_ANS.map(id=>ornImg(id,40)).join('')+'</div><p>위에서 아래로 걸려 있다. 꼭대기는 비어 있다.</p>',done:()=>S.deco},
+  tree:{title:'한밤의 트리 장식',body:()=>'<div class="row">'+TREE_ANS.map(id=>ornImg(id,40)).join('')+'</div><p>위에서 아래로 걸려 있다. 꼭대기는 비어 있다.</p><p class="small">'+TREE_ANS.map(id=>ORN[id].name).join(' → ')+'</p>',done:()=>S.deco},
   drawer:{title:'잠긴 서랍장',body:()=>'<p>작은 자물쇠가 걸려 있다. 열쇠가 필요하다.</p>',done:()=>S.drawer},
   memo:{title:'식탁 위 자리 메모',body:()=>'<p>자리는 왼쪽부터 1~5번, 1번이 벽난로 쪽.<br>· 1번 자리에는 할머니.<br>· 아빠는 할머니 바로 옆.<br>· 엄마는 아빠 바로 옆, 할머니 반대쪽.<br>· 5번은 창가 자리, 올해는 비어 있다.<br>· 누나는 5번 바로 옆.</p>',done:()=>S.seated},
   orgel:{title:'오르골의 멜로디',body:()=>`<img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><p>음표의 색과 높이를 순서대로 본다.</p>`,done:()=>S.star},
@@ -429,50 +580,112 @@ function notesModal(){
   open(h);
 }
 
-/* ===== 모달 ===== */
+/* ===== 전체 창(노트, 지도, 설정, 오르골) ===== */
 const ov=document.getElementById('ov'),card=document.getElementById('card');
-function placeZoom(){const r=document.getElementById('stage').getBoundingClientRect();ov.style.cssText=`inset:auto;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`}
-function open(html,zoom){
-  if(zoom){card.innerHTML='<div class="row zback"><button class="btn" data-close="1">⟵ 뒤로</button></div>'+html;ov.classList.add('show','zoom');placeZoom()}
-  else{ov.classList.remove('zoom');ov.style.cssText='';card.innerHTML=html+'<div class="row"><button class="btn" data-close="1">닫기</button></div>';ov.classList.add('show')}
-}
-function openZ(html){open(html,1)}
-function close(){ov.classList.remove('show','zoom');ov.style.cssText='';card.innerHTML=''}
-window.addEventListener('resize',()=>{applyFace();if(ov.classList.contains('zoom'))placeZoom()});
-ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.close)close()});
+function open(html){card.innerHTML=html+'<div class="row"><button class="btn" data-close="1">닫기</button></div>';ov.classList.add('show')}
+function closeOv(){ov.classList.remove('show');card.innerHTML=''}
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.close)closeOv()});
+function closeAll(){closeOv();Z.close()}
+function close(){closeAll()}
+function msgTemp(t){const m=document.getElementById('msg');m.classList.remove('ask');m.textContent=t}
 
+/* ===== 확대 장면 틀 ===== */
+// 규칙: 그림이 화면 대부분을 차지한다. 모든 칸은 그림 좌표(가로 100 x 세로 125)에 절대 위치로 놓고 크기를 고정한다.
+// 누를 때 전체를 다시 그리지 않고 바뀐 칸의 내용과 표시만 갱신하므로 칸의 위치와 크기가 변하지 않는다.
+const Z={
+  el:document.getElementById('zf'),box:document.getElementById('zbox'),cv:document.getElementById('zcv'),cells:document.getElementById('zcells'),map:{},tap:null,
+  isOpen(){return this.el.classList.contains('show')},
+  open(spec){
+    closeOv();
+    const c=this.cv.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,100,125);spec.draw(c);
+    this.cells.innerHTML='';this.map={};this.tap=null;
+    spec.cells.forEach(d=>{
+      const b=document.createElement(d.tag||'button');b.className='zc '+(d.cls||'');
+      b.style.cssText=`left:${d.x}%;top:${d.y/1.25}%;width:${d.w}%;height:${d.h/1.25}%`;
+      if(d.attrs)Object.entries(d.attrs).forEach(([k,v])=>b.setAttribute(k,v));
+      if(d.label)b.setAttribute('aria-label',d.label);
+      if(d.bg)b.style.background=d.bg;
+      b.innerHTML=d.html||'';b.dataset.zid=d.id;this.cells.appendChild(b);this.map[d.id]=b;
+    });
+    this.el.classList.add('show');
+  },
+  set(id,p){
+    const b=this.map[id];if(!b)return;
+    if(p.html!==undefined&&b.innerHTML!==p.html)b.innerHTML=p.html;
+    if(p.cls)Object.entries(p.cls).forEach(([k,v])=>b.classList.toggle(k,!!v));
+    if(p.disabled!==undefined)b.disabled=!!p.disabled;
+  },
+  shake(){this.box.classList.remove('shake');void this.box.offsetWidth;this.box.classList.add('shake');setTimeout(()=>this.box.classList.remove('shake'),300)},
+  close(){this.el.classList.remove('show');this.cells.innerHTML='';this.map={};this.tap=null}
+};
+document.getElementById('zcells').addEventListener('click',e=>{const b=e.target.closest('.zc');if(!b||b.disabled||!Z.tap)return;Z.tap(b)});
+document.getElementById('zf').addEventListener('click',e=>{if(e.target.closest('[data-close]'))Z.close()});
+
+/* ===== 확대 그림 (100x125 도트) ===== */
+function zr(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)}
+function zspr(c,map,x,y,pal,s){map.forEach((row,j)=>{for(let i=0;i<row.length;i++){const k=pal[row[i]];if(k)zr(c,x+i*s,y+j*s,s,s,k)}})}
+function zwall(c,bg,dot){zr(c,0,0,100,125,bg);for(let y=0;y<125;y+=6)for(let x=((y/6)%2)*6;x<100;x+=12)zr(c,x,y,2,2,dot)}
+function ornZ(c,id,x,y){const o=ORN[id];zspr(c,SH[o.shape],x-7,y-7,{X:o.color,w:'#fff',o:'#fff4de'},2)}
+const TPOS=[[50,22],[45,42],[55,60],[47,78]]; // 장식 4개가 걸리는 자리(그림 좌표)
+function drawTreeZ(c,decor){
+  zwall(c,'#1b1426','#241a30');
+  const cx=50,tiers=[[10,36,5,15,'#2f7a4a','#3d9460'],[30,60,9,26,'#2a6a43','#378556'],[54,86,14,40,'#235a39','#2f7249']];
+  zr(c,cx-5,86,10,8,'#6a4326');
+  tiers.forEach(([y0,y1,h0,h1,col,lt])=>{
+    for(let y=y0;y<y1;y++){const hw=Math.round(h0+(y-y0)*(h1-h0)/(y1-y0));zr(c,cx-hw,y,hw*2+1,1,col);for(let x=cx-hw+1;x<cx+hw;x++)if((x+y)%5===0)zr(c,x,y,1,1,lt);zr(c,cx-hw,y,1,1,'#123824');zr(c,cx+hw,y,1,1,'#123824')}
+    zr(c,cx-h1,y1-1,h1*2+1,1,'#123824');
+  });
+  if(decor)TREE_ANS.forEach((id,i)=>ornZ(c,id,TPOS[i][0],TPOS[i][1]));
+  if(S.starOn)zspr(c,STAR,cx-7,2,{X:'#ffd34d',w:'#fff',o:'#b87a1e'},2);
+}
+const SEATX=[11,30,50,70,89];
+function drawSeatsZ(c,done){
+  zwall(c,'#2a1f33','#33263d');
+  zr(c,0,84,100,41,'#6a4a38');for(let x=0;x<100;x+=20)zr(c,x,84,1,41,'#5a3d2e');
+  SEATX.forEach(x=>{zr(c,x-8,40,16,26,'#7a4a2f');zr(c,x-8,40,16,2,'#a8683f');zr(c,x-8,40,2,26,'#5a3523')});
+  zr(c,4,66,92,10,'#b5764a');zr(c,4,66,92,2,'#d99a6c');zr(c,4,76,92,4,'#7a4a2f');zr(c,10,80,6,24,'#6a4326');zr(c,84,80,6,24,'#6a4326');
+  SEATX.forEach(x=>zr(c,x-7,67,14,3,'#fff'));
+  if(done){zr(c,40,57,20,9,'#f5d6c6');zr(c,40,57,20,3,'#fff');zr(c,40,63,20,2,'#c98a94');zr(c,49,51,2,6,'#fff');zr(c,49,48,2,3,'#ff8a1f')}
+}
+function drawBricksZ(c){
+  zr(c,0,0,100,125,'#150f10');
+  for(let r=0;r<15;r++){const y=r*8+2;for(let x=-(r%2)*8;x<100;x+=16){zr(c,x+1,y,14,6,r%3===1?'#4a3430':'#3a2825');zr(c,x+1,y,14,1,'#5a4440')}}
+  zr(c,0,98,100,27,'#0c0a0a');for(let i=0;i<30;i++)zr(c,(i*37)%100,100+((i*11)%22),2,1,'#2a2424');
+}
+function drawMemoZ(c){zr(c,0,0,100,125,'#3a2a22');for(let y=0;y<125;y+=9)zr(c,0,y,100,1,'#2e211b');zr(c,8,16,88,98,'#1c1410')}
+
+/* ===== 트리 ===== */
 let treeSlots=[];
 function treeModal(){
   const t=S.time;
-  if(t!=='eve'){
-    addNote('tree');
-    let h=`<h2>트리</h2><p>${S.starOn?'꼭대기의 별이 빛난다.':'꼭대기만 비어 있다. 장식은 위에서 아래로 걸려 있다.'}</p><div class="row" style="justify-content:center">`;
-    TREE_ANS.forEach(id=>{h+=ornImg(id,50)});
-    h+=`</div><p class="small">위에서 아래 순서: ${TREE_ANS.map(id=>ORN[id].name).join(' → ')}</p>`;
-    h+=starButtons();
-    openZ(h);return;
-  }
-  if(S.deco){openZ(`<h2>트리</h2><p>저녁에 걸어 둔 장식이 반짝인다.</p>${starButtons()}`);return}
-  treeSlots=[];drawTreeEve();
+  if(t!=='eve'){addNote('tree');treeView();return}
+  if(S.deco){treeView();return}
+  treeEve();
 }
-function starButtons(){
-  if(S.star&&!S.starOn){
-    if(!S.deco)return `<p>저녁의 트리는 아직 맨 가지뿐이라 별을 걸 곳이 없다. 저녁에 장식부터 걸어야 한다.</p>`;
-    return `<div class="row"><button class="btn pri" data-act="starOn">별 올리기</button></div>`;
-  }
-  return '';
+function treeView(){
+  const msg=S.starOn?'꼭대기의 별이 빛난다.':(S.star&&!S.deco?'저녁의 트리는 아직 맨 가지뿐이라 별을 걸 곳이 없다. 저녁에 장식부터 걸어야 한다.':(S.time==='eve'?'저녁에 걸어 둔 장식이 반짝인다.':'꼭대기만 비어 있다. 장식은 위에서 아래로 걸려 있다.'));
+  const cells=(S.star&&!S.starOn&&S.deco)?[{id:'star',x:34,y:1,w:32,h:14,cls:'pri',html:'별 올리기',attrs:{'data-act':'starOn'}}]:[];
+  Z.open({draw:c=>drawTreeZ(c,true),cells});
+  Z.tap=b=>{if(b.dataset.act)act(b.dataset.act)};
+  msgTemp(msg);
 }
-function drawTreeEve(){
+function treeEve(){
+  treeSlots=[];
+  const cells=[];
+  TPOS.forEach(([x,y],i)=>cells.push({id:'slot'+i,x:x-8,y:y-7.5,w:16,h:15,cls:'slot',attrs:{'data-slot':i},label:`${i+1}번째 걸이`}));
+  Object.keys(ORN).forEach((id,i)=>cells.push({id:'orn'+id,x:[8,37,66][i%3],y:i<3?92:108,w:26,h:15,attrs:{'data-orn':id},label:ORN[id].name,html:ornImg(id,28)}));
+  Z.open({draw:c=>drawTreeZ(c,false),cells});
+  Z.tap=b=>{
+    const d=b.dataset;
+    if(d.orn){if(treeSlots.length<4){treeSlots.push(d.orn);syncTree();treeCheck()}}
+    else if(d.slot!==undefined){const i=+d.slot;if(i<treeSlots.length){treeSlots.splice(i,1);syncTree()}}
+  };
+  syncTree();msgTemp('상자의 장식을 눌러 위에서부터 차례로 건다. 걸린 장식을 누르면 뺀다.');
+}
+function syncTree(){
   const used=new Set(treeSlots);
-  let h=`<h2>맨 나무에 장식 걸기</h2><p>상자의 장식을 눌러 위에서부터 차례로 건다. (4개)</p><div class="row">`;
-  for(let i=0;i<4;i++){
-    const id=treeSlots[i];
-    h+=`<div class="slot" data-slot="${i}">${id?ornImg(id,40):`<span class="small">${i+1}</span>`}</div>`;
-  }
-  h+=`</div><p class="small">장식 상자</p><div class="row">`;
-  Object.keys(ORN).forEach(id=>{h+=`<button class="tag" data-orn="${id}" ${used.has(id)?'disabled':''}>${ornImg(id,34)}</button>`});
-  h+=`</div><p class="small">칸을 누르면 장식을 뺀다.</p>`;
-  openZ(h);
+  for(let i=0;i<4;i++){const id=treeSlots[i];Z.set('slot'+i,{html:id?ornImg(id,28):`<span class="zn">${i+1}</span>`,cls:{filled:!!id}})}
+  Object.keys(ORN).forEach(id=>Z.set('orn'+id,{disabled:used.has(id)}));
 }
 function treeCheck(){
   if(treeSlots.length<4)return;
@@ -480,52 +693,65 @@ function treeCheck(){
     S.deco=true;S.key=true;close();
     say('장식이 모두 걸리자 트리 밑에서 작은 열쇠가 반짝였다. 서랍 열쇠를 얻었다.');render();
   }else{
-    card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),300);
-    treeSlots=[];drawTreeEve();
-    const p=card.querySelector('p');if(p)p.textContent='장식이 걸렸다가 모두 상자로 돌아갔다. 다른 시간의 트리를 다시 살펴보자.';
+    Z.shake();treeSlots=[];syncTree();
+    msgTemp('장식이 걸렸다가 모두 상자로 돌아갔다. 다른 시간의 트리를 다시 살펴보자.');
   }
 }
 
+/* ===== 식탁 ===== */
 let seatState=[null,null,null,null,null],seatSel=null;
 function tableModal(){
   const t=S.time;
-  if(S.seated){
-    let h=`<h2>식탁</h2><p>다섯 자리에 모두 이름표가 놓였다. 가운데 케이크가 있다.</p>`;
-    if(S.orgel&&S.starOn){h+=`<div class="row"><button class="btn pri" data-act="finale">오르골 올려놓기</button></div>`}
-    else if(S.orgel){h+=`<p class="small">오르골을 올리기엔 아직 이르다. 트리의 불빛이 켜지지 않았다.</p>`}
-    openZ(h);return;
-  }
-  if(t==='mid'){
-    addNote('memo');
-    openZ(`<h2>식탁 위 메모</h2><p>한밤의 식탁 위에 접힌 메모가 있다.</p><div class="memo"><b>오늘 밤 자리 메모</b><br>자리는 왼쪽부터 1~5번, 1번이 벽난로 쪽이다.<br>· 1번 자리에는 할머니가 앉았다.<br>· 아빠는 할머니 바로 옆에 앉았다.<br>· 엄마는 아빠 바로 옆, 할머니 반대쪽에 앉았다.<br>· 5번은 창가 자리다. 올해는 비어 있다.<br>· 누나는 5번 바로 옆에 앉았다.</div>`);return;
-  }
-  if(t==='dawn'){openZ(`<h2>식탁</h2><p>접시는 말끔히 치워져 있다. 더 볼 것은 없다.</p>`);return}
-  seatState=[null,null,null,null,null];seatSel=null;drawSeats();
+  if(S.seated){seatsDone();return}
+  if(t==='mid'){addNote('memo');memoOpen();return}
+  if(t==='dawn'){say('접시는 말끔히 치워져 있다. 더 볼 것은 없다.');return}
+  seatsOpen();
 }
-function drawSeats(){
+function memoOpen(){
+  Z.open({draw:drawMemoZ,cells:[{id:'memo',tag:'div',x:7,y:13,w:86,h:96,cls:'paper',html:'<b>오늘 밤 자리 메모</b><br>자리는 왼쪽부터 1~5번, 1번이 벽난로 쪽이다.<br>· 1번 자리에는 할머니가 앉았다.<br>· 아빠는 할머니 바로 옆에 앉았다.<br>· 엄마는 아빠 바로 옆, 할머니 반대쪽에 앉았다.<br>· 5번은 창가 자리다. 올해는 비어 있다.<br>· 누나는 5번 바로 옆에 앉았다.'}]});
+  msgTemp('한밤의 식탁 위에 접힌 메모가 있다.');
+}
+function seatsOpen(){
+  seatState=[null,null,null,null,null];seatSel=null;
+  const cells=[];
+  SEATX.forEach((x,i)=>cells.push({id:'seat'+i,x:x-9,y:40,w:18,h:18,attrs:{'data-seat':i},label:`${i+1}번 자리`}));
+  NAMES.forEach((n,i)=>cells.push({id:'name'+i,x:SEATX[i]-9,y:96,w:18,h:15,attrs:{'data-name':n},html:n}));
+  Z.open({draw:c=>drawSeatsZ(c,false),cells});
+  Z.tap=b=>{
+    const d=b.dataset;
+    if(d.name){seatSel=seatSel===d.name?null:d.name;syncSeats()}
+    else if(d.seat!==undefined){const i=+d.seat;if(seatState[i])seatState[i]=null;else if(seatSel){seatState[i]=seatSel;seatSel=null}syncSeats();seatCheck()}
+  };
+  syncSeats();msgTemp('이름표를 누르고, 놓을 자리를 누른다. 자리는 왼쪽부터 1~5번이다.');
+}
+function syncSeats(){
   const placed=new Set(seatState.filter(Boolean));
-  let h=`<h2>이름표 놓기</h2><p>이름표를 누르고, 놓을 자리를 누른다. 자리는 왼쪽부터 1~5번이다.</p><div class="row">`;
-  NAMES.forEach(n=>{h+=`<button class="tag ${seatSel===n?'sel':''}" data-name="${n}" ${placed.has(n)?'disabled':''}>${n}</button>`});
-  h+=`</div><div class="row">`;
-  seatState.forEach((n,i)=>{h+=`<button class="tag" data-seat="${i}" style="min-width:66px">${i+1}번<br><span class="small">${n||'비어 있음'}</span></button>`});
-  h+=`</div><p class="small">놓은 이름표를 다시 누르면 뺀다.</p>`;
-  openZ(h);
+  seatState.forEach((n,i)=>Z.set('seat'+i,{html:n?n:`<span class="zn">${i+1}</span>`,cls:{filled:!!n}}));
+  NAMES.forEach((n,i)=>Z.set('name'+i,{cls:{sel:seatSel===n},disabled:placed.has(n)}));
 }
 function seatCheck(){
   if(seatState.some(x=>!x))return;
   if(seatState.every((n,i)=>n===SEAT_ANS[i])){
     S.seated=true;close();say('이름표가 모두 제자리를 찾자 식탁 한가운데 케이크가 나타났다. 한밤에 비어 있던 5번 자리에도 이름표가 놓였다.');render();
   }else{
-    card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),300);
-    seatState=[null,null,null,null,null];seatSel=null;drawSeats();
-    const p=card.querySelector('p');if(p)p.textContent='이름표가 자리에서 떨어져 흩어졌다. 한밤의 메모를 다시 읽어 보자.';
+    Z.shake();seatState=[null,null,null,null,null];seatSel=null;syncSeats();
+    msgTemp('이름표가 자리에서 떨어져 흩어졌다. 한밤의 메모를 다시 읽어 보자.');
   }
 }
+function seatsDone(){
+  const cells=SEATX.map((x,i)=>({id:'seat'+i,tag:'div',x:x-9,y:40,w:18,h:18,cls:'filled',html:SEAT_ANS[i]}));
+  const fin=S.orgel&&S.starOn;
+  if(fin)cells.push({id:'fin',x:20,y:98,w:60,h:15,cls:'pri',html:'오르골 올려놓기',attrs:{'data-act':'finale'}});
+  Z.open({draw:c=>drawSeatsZ(c,true),cells});
+  Z.tap=b=>{if(b.dataset.act)act(b.dataset.act)};
+  msgTemp(fin?'다섯 자리에 이름표가 놓였다. 가운데 케이크가 있다.':S.orgel?'오르골을 올리기엔 아직 이르다. 트리의 불빛이 켜지지 않았다.':'다섯 자리에 모두 이름표가 놓였다. 가운데 케이크가 있다.');
+}
 
+/* ===== 서랍, 오르골 ===== */
 function drawerModal(){
-  if(S.drawer){openZ(`<h2>서랍장</h2><p>서랍은 비어 있다. 오르골은 이미 꺼냈다.</p>`);return}
-  if(!S.key){addNote('drawer');openZ(`<h2>서랍장</h2><p>작은 자물쇠가 걸려 있다. 열쇠가 필요하다.</p>`);return}
-  S.drawer=true;S.orgel=true;close();say('열쇠가 딱 맞았다. 서랍 안에서 낡은 오르골을 꺼냈다. 가진 물건에서 오르골을 눌러 소리를 들어 보자.');render();
+  if(S.drawer){say('서랍은 비어 있다. 오르골은 이미 꺼냈다.');return}
+  if(!S.key){addNote('drawer');say('작은 자물쇠가 걸려 있다. 열쇠가 필요하다.');return}
+  S.drawer=true;S.orgel=true;say('열쇠가 딱 맞았다. 서랍 안에서 낡은 오르골을 꺼냈다. 가진 물건에서 오르골을 눌러 소리를 들어 보자.');render();
 }
 function orgelURL(){
   const c=document.createElement('canvas');c.width=64;c.height=30;const x=c.getContext('2d');
@@ -547,28 +773,31 @@ function playNotes(seq){
   }catch(e){}
 }
 
+/* ===== 벽난로 벽돌 ===== */
 let brickIn=[];
 function fireModal(){
   addNote('fire');
-  if(!RULES.fireTouchable(S.time)){openZ(`<h2>벽난로</h2><p>${RULES.fire(S.time)==='blaze'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.'}</p>`);return}
-  if(S.star){openZ(`<h2>벽난로</h2><p>벽돌 하나가 빠져 있다. 별 장식을 꺼낸 자리다.</p>`);return}
-  addNote('bricks');
-  brickIn=[];drawBricks();
+  if(!RULES.fireTouchable(S.time)){say(RULES.fire(S.time)==='blaze'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.');return}
+  if(S.star){say('벽돌 하나가 빠져 있다. 별 장식을 꺼낸 자리다.');return}
+  addNote('bricks');bricksOpen();
 }
-function drawBricks(){
-  let h=`<h2>식은 벽난로</h2><p>재가 식어 만질 수 있다. 벽돌 세 개가 색을 띠고 있다. 네 번 눌러야 한다.</p><div class="row">`;
-  [['도'],['미'],['솔']].forEach(([n])=>{h+=`<button class="brick" data-brick="${n}" style="background:${NOTE[n].c}" aria-label="${n}"></button>`});
-  h+=`</div><p class="small">누른 횟수: ${brickIn.length} / 4</p>`;
-  openZ(h);
+function bricksOpen(){
+  brickIn=[];
+  const cells=[];
+  [['도',6],['미',37],['솔',68]].forEach(([n,x])=>cells.push({id:'b'+n,x,y:58,w:26,h:18,cls:'brick',bg:NOTE[n].c,attrs:{'data-brick':n},label:n+' 벽돌'}));
+  for(let i=0;i<4;i++)cells.push({id:'pip'+i,tag:'div',x:[25,37,49,61][i],y:22,w:8,h:8,cls:'pip'});
+  Z.open({draw:drawBricksZ,cells});
+  Z.tap=b=>{if(b.dataset.brick){brickIn.push(b.dataset.brick);playNotes([b.dataset.brick]);syncBricks();brickCheck()}};
+  syncBricks();msgTemp('재가 식어 만질 수 있다. 색이 있는 벽돌 세 개를 네 번 눌러야 한다.');
 }
+function syncBricks(){for(let i=0;i<4;i++)Z.set('pip'+i,{cls:{on:i<brickIn.length}})}
 function brickCheck(){
   if(brickIn.length<4)return;
   if(brickIn.every((n,i)=>n===BRICK_ANS[i])){
     playNotes(BRICK_ANS);S.star=true;close();say('벽돌이 오르골과 같은 멜로디를 내자 벽 안쪽에서 별 장식이 굴러 나왔다. 별 장식을 얻었다.');render();
   }else{
-    card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),300);
-    brickIn=[];drawBricks();
-    const p=card.querySelector('p');if(p)p.textContent='벽돌이 잠깐 울리다 조용해졌다. 오르골의 음표 색 순서를 다시 확인한다.';
+    Z.shake();brickIn=[];syncBricks();
+    msgTemp('벽돌이 잠깐 울리다 조용해졌다. 오르골의 음표 색 순서를 다시 확인한다.');
   }
 }
 
@@ -594,17 +823,23 @@ function hint(){
   S.hints[p]=lv+1;S.hintsUsed++;
   say(`힌트 ${lv+1}/3: ${HINTS[p][lv]}`);
 }
-// 힌트 버튼은 바로 힌트를 보여 주지 않고, 대사줄에서 한 번 확인한다(이미 본 힌트를 다시 볼 때는 확인 없음)
+// 힌트 버튼은 바로 힌트를 보여 주지 않고, 대사줄에서 한 번 확인한다. "누를 곳"은 눌러 볼 곳을 3초만 보여 준다(힌트 횟수에 세지 않는다).
 function askHint(){
   if(S.ended)return;
   const p=currentPuzzle(),lv=S.hints[p];
-  if(lv>=3){hint();return}
   const m=document.getElementById('msg');m.classList.add('ask');
-  m.innerHTML=`<div>${lv===2?'힌트 3/3은 정답이다. 볼까요?':`힌트 ${lv+1}/3을 볼까요?`}</div><div class="hrow"><button class="btn" id="hintYes">보기</button><button class="btn" id="hintNo">취소</button></div>`;
+  const q=lv>=3?'힌트는 모두 보았다. 다시 볼까요?':(lv===2?'힌트 3/3은 정답이다. 볼까요?':`힌트 ${lv+1}/3을 볼까요?`);
+  m.innerHTML=`<div>${q}</div><div class="hrow"><button class="btn" id="hintYes">힌트</button><button class="btn" id="peekYes">누를 곳</button><button class="btn" id="hintNo">취소</button></div>`;
+}
+function peek(){
+  if(S.ended)return;
+  closeAll();msgTemp('눌러 볼 곳을 3초 동안 보여 준다.');
+  peekUntil=Date.now()+3000;draw();updateHot();
 }
 document.getElementById('msg').addEventListener('click',e=>{
   if(e.target.closest('#hintYes'))hint();
-  else if(e.target.closest('#hintNo')){const m=document.getElementById('msg');m.classList.remove('ask');m.textContent=S.msg}
+  else if(e.target.closest('#peekYes'))peek();
+  else if(e.target.closest('#hintNo'))msgTemp(S.msg);
 });
 
 /* ===== 입력 ===== */
@@ -612,6 +847,7 @@ document.getElementById('timebar').addEventListener('click',e=>{const b=e.target
 document.getElementById('hintBtn').addEventListener('click',askHint);
 document.getElementById('hintBtn').innerHTML=icon('hint');document.getElementById('menuBtn').innerHTML=icon('menu');
 document.getElementById('menuBtn').addEventListener('click',()=>{if(S.ended)return;open('<h2>설정</h2><p>처음부터 다시 시작하면 지금까지의 진행과 단서 노트가 지워진다.</p><div class="row"><button class="btn pri" data-act="reset">처음부터 다시 시작</button></div>')});
+document.getElementById('mapBtn').addEventListener('click',()=>{if(!S.ended)mapModal()});
 document.getElementById('inv').addEventListener('click',e=>{if(e.target.closest('[data-item="orgel"]')&&S.orgel&&!S.ended)orgelModal()});
 function onObj(o){
   if(S.ended)return;
@@ -620,23 +856,30 @@ function onObj(o){
   else if(o==='tree')treeModal();
   else if(o==='table')tableModal();
   else if(o==='drawer')drawerModal();
-  else if(o==='fire')fireModal();
-  else if(o==='door')say(S.time==='eve'?'문은 굳게 닫혀 있다. 밖에서 눈 밟는 소리가 들린다.':'문은 열리지 않는다. 아직 할 일이 남아 있다.');
+  else if(o==='fire'){if(isLive('fire')&&RULES.fireTouchable(S.time))goto('fire');else fireModal()}
+  else if(o==='door'){if(isLive('yard'))goto('yard',2);else say(S.time==='eve'?'문은 굳게 닫혀 있다. 밖에서 눈 밟는 소리가 들린다.':'문은 열리지 않는다. 아직 할 일이 남아 있다.')}
+  else if(o==='kdoor')goto('kitchen');
+  else if(o==='k_out'||o==='y_house')goto('living',2);
+  else if(o==='y_hatch')goto('cellar');
+  else if(o==='y_shed')say('헛간 문에는 자물쇠가 걸려 있다.');
+  else if(o==='c_up')goto('yard');
+  else if(o==='f_down')goto('living',0);
+  else if(o==='f_up')goto('attic');
+  else if(o==='a_down')goto('fire');
 }
 cv.addEventListener('click',e=>{if(swiped){swiped=false;return}const o=hitTest(e);if(o)onObj(o)});
 cv.addEventListener('pointermove',e=>{cv.style.cursor=hitTest(e)&&!S.ended?'pointer':'default'});
+function act(a){
+  if(a==='play')playNotes(BRICK_ANS);
+  else if(a==='starOn'){S.starOn=true;close();say('별이 꼭대기에 걸리자 트리에 불이 모두 들어왔다. 이제 식탁에 오르골을 올려놓으면 된다.');render()}
+  else if(a==='finale')ending();
+  else if(a==='reset'){if(confirm('처음부터 다시 시작한다. 지금까지의 진행이 지워진다.')){close();S=fresh();LEGACY=null;store.del('state');render();showIntro()}}
+  else if(a==='restart'){S=fresh();LEGACY=null;store.del('state');close();render();showIntro()}
+}
 card.addEventListener('click',e=>{
-  const d=e.target.closest('[data-orn],[data-slot],[data-name],[data-seat],[data-brick],[data-act]');if(!d)return;
-  if(d.dataset.orn){if(treeSlots.length<4){treeSlots.push(d.dataset.orn);drawTreeEve();treeCheck()}}
-  else if(d.dataset.slot!==undefined){const i=+d.dataset.slot;if(i<treeSlots.length){treeSlots.splice(i,1);drawTreeEve()}}
-  else if(d.dataset.name){seatSel=seatSel===d.dataset.name?null:d.dataset.name;drawSeats()}
-  else if(d.dataset.seat!==undefined){const i=+d.dataset.seat;if(seatState[i]){seatState[i]=null}else if(seatSel){seatState[i]=seatSel;seatSel=null}drawSeats();seatCheck()}
-  else if(d.dataset.brick){brickIn.push(d.dataset.brick);playNotes([d.dataset.brick]);drawBricks();brickCheck()}
-  else if(d.dataset.act==='play')playNotes(BRICK_ANS);
-  else if(d.dataset.act==='starOn'){S.starOn=true;close();say('별이 꼭대기에 걸리자 트리에 불이 모두 들어왔다. 이제 식탁에 오르골을 올려놓으면 된다.');render()}
-  else if(d.dataset.act==='finale')ending();
-  else if(d.dataset.act==='reset'){if(confirm('처음부터 다시 시작한다. 지금까지의 진행이 지워진다.')){close();S=fresh();LEGACY=null;store.del('state');render();showIntro()}}
-  else if(d.dataset.act==='restart'){S=fresh();LEGACY=null;store.del('state');close();render();showIntro()}
+  const d=e.target.closest('[data-act],[data-go]');if(!d)return;
+  if(d.dataset.go){const id=d.dataset.go;closeOv();if(id!==S.place)goto(id,1);return}
+  act(d.dataset.act);
 });
 /* ===== 인트로 (동화풍) ===== */
 const STORY=[
@@ -688,8 +931,10 @@ document.getElementById('introNext').addEventListener('click',()=>{if(introPage<
 document.getElementById('introSkip').addEventListener('click',endIntro);
 document.getElementById('introReset').addEventListener('click',()=>{S=fresh();LEGACY=null;store.del('state');render();showIntro()});
 document.getElementById('noteBtn').addEventListener('click',()=>{if(!S.ended)notesModal()});
+if(!PLACES[S.place]||!isLive(S.place))S.place='living';
+window.addEventListener('resize',applyFace);
 render();
-setInterval(()=>{frame++;draw();if(!S.intro)drawIntro()},450);
+setInterval(()=>{frame++;draw();updateHot();if(!S.intro)drawIntro()},450);
 if(S.ended)ending();else if(!S.intro)showIntro();
 </script>
 </body>
