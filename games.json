@@ -2,29 +2,46 @@
   {
     "title": "빙판 마을의 배달부",
     "folder": "ice-slide",
-    "description": "한번 미끄러지면 무언가에 부딪혀야 멈추는 작은 퍼즐 게임",
+    "description": "한번 미끄러지면 무언가에 부딪혀야 멈추는 퍼즐 게임",
     "thumbnail": "ice-slide/docs/title.png",
-    "status": "공개"
+    "status": "공개",
+    "tags": [
+      "퍼즐",
+      "1인"
+    ]
   },
   {
     "title": "할머니의 마을 노트",
     "folder": "small-town",
-    "description": "할머니의 노트를 들고 빈 땅에 조각을 놓아 마을을 지어 주는 배치 퍼즐 게임",
+    "description": "할머니 노트를 들고 빈 땅에 조각을 놓아 마을을 짓는 배치 퍼즐 게임",
     "thumbnail": "small-town/img/og.png",
-    "status": "공개"
+    "status": "공개",
+    "tags": [
+      "배치 퍼즐",
+      "1인"
+    ]
   },
   {
     "title": "차려내라! 한 상",
     "folder": "hansang",
-    "description": "마감 직전 식당에서 두 요리사가 같은 재료로 한 상을 차려내는 2인 카드게임. 링크 하나로 친구와 온라인 대결",
+    "description": "마감 직전 식당에서 두 요리사가 같은 재료로 한 상을 차려내는 2인 카드게임. 링크로 친구와 온라인 대결",
     "thumbnail": "hansang/og.png",
-    "status": "공개"
+    "status": "공개",
+    "tags": [
+      "카드게임",
+      "2인 온라인"
+    ]
   },
   {
     "title": "12월 24일이 끝나지 않는 집",
     "folder": "xmas-room",
-    "description": "끝나지 않는 크리스마스 이브, 저녁과 한밤과 새벽을 오가며 할머니 집의 소원을 푸는 도트 방탈출",
+    "description": "크리스마스 이브의 저녁, 한밤, 새벽을 오가며 할머니 집의 소원을 푸는 도트 방탈출",
     "thumbnail": "xmas-room/og.png",
-    "status": "공개"
+    "status": "공개",
+    "tags": [
+      "방탈출",
+      "도트",
+      "1인"
+    ]
   }
 ]
