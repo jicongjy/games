@@ -94,17 +94,13 @@ dialog select:focus-visible,dialog textarea:focus-visible{outline:3px solid var(
   </form>
 </dialog>
 <script>
-// 구글 폼 설정. 폼을 만든 뒤 아래 값을 채운다. 비어 있으면 모달 대신 GitHub Issues로 연결된다.
-var FEEDBACK={
-  action:'',      // 예: https://docs.google.com/forms/d/e/폼ID/formResponse
-  gameEntry:'',   // 예: entry.1234567890 (게임 선택 문항)
-  textEntry:''    // 예: entry.0987654321 (의견 문항)
-};
+// 의견을 받는 Cloudflare Worker 주소(feedback/ 폴더). 비어 있으면 모달 대신 GitHub Issues로 연결된다.
+var FEEDBACK_URL='https://tto-feedback.hansang-server.workers.dev/';
 var ISSUES='https://github.com/jicongjy/games/issues/new';
 (function(){
   var open=document.getElementById('fb-open'),dlg=document.getElementById('fb'),form=document.getElementById('fb-form'),
       note=document.getElementById('fb-note'),send=document.getElementById('fb-send'),sel=document.getElementById('fb-game');
-  var ready=FEEDBACK.action&&FEEDBACK.gameEntry&&FEEDBACK.textEntry;
+  var ready=!!FEEDBACK_URL;
   open.addEventListener('click',function(){
     if(!ready||typeof dlg.showModal!=='function'){window.open(ISSUES,'_blank','noopener');return}
     note.textContent='';send.disabled=false;dlg.showModal();document.getElementById('fb-text').focus();
@@ -116,13 +112,15 @@ var ISSUES='https://github.com/jicongjy/games/issues/new';
     if(document.getElementById('fb-hp').value)return;
     var text=document.getElementById('fb-text').value.trim();
     if(!text){note.textContent='의견을 적어 주세요.';return}
-    var body=new URLSearchParams();body.set(FEEDBACK.gameEntry,sel.value);body.set(FEEDBACK.textEntry,text);
     send.disabled=true;note.textContent='보내는 중';
-    fetch(FEEDBACK.action,{method:'POST',mode:'no-cors',body:body}).then(function(){
+    fetch(FEEDBACK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:sel.value,text:text})}).then(function(r){
+      if(r.status===429){note.textContent='잠시 뒤에 다시 보내 주세요.';send.disabled=false;return}
+      if(!r.ok)throw new Error(r.status);
       note.textContent='보냈습니다. 감사합니다.';document.getElementById('fb-text').value='';
       setTimeout(function(){dlg.close()},1400);
     }).catch(function(){note.textContent='보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.';send.disabled=false});
   });
+  if(location.hash==='#feedback')open.click();
   window.__fbAddGames=function(games){games.forEach(function(g){var o=document.createElement('option');o.value=g.title;o.textContent=g.title;sel.appendChild(o)})};
 })();
 fetch('./games.json').then(function(r){return r.json()}).then(function(games){

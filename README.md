@@ -49,4 +49,4 @@
 
 ## 의견
 
-막힌 곳이나 재미있었던 곳을 [Issues](https://github.com/jicongjy/games/issues)에 남겨 주세요.
+막힌 곳이나 재미있었던 곳은 [목록 사이트](https://jicongjy.github.io/games/#feedback)의 "의견 남기기"로 보내 주세요.
