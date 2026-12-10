@@ -6,6 +6,7 @@
 - `index.html`, `games.json`: 게임 목록 페이지와 데이터 (루트 파일)
 - `README.md`: 저장소 첫 화면. 게임 목록 표(`GAMES:START`~`GAMES:END` 사이)는 직접 고치지 않는다. `games.json`이 main에 합쳐지면 GitHub Actions(`.github/workflows/readme.yml`)가 `scripts/build-readme.mjs`로 자동 갱신한다. 로컬에서는 `node scripts/build-readme.mjs`
 - `games.json` 항목: `title`, `folder`, `description`, `thumbnail`, `status`(`공개`만 목록에 나옴), `tags`(장르·인원 등 2~3개)
+- `feedback/`: 목록 사이트의 "의견 남기기"를 받는 Cloudflare Worker. 게임이 아니라서 games.json에 넣지 않는다. 배포와 의견 보기는 `feedback/README.md`
 - `_template/`: 새 게임을 시작할 때 복사하는 빈 틀
 - `게임이름/`: 게임별 폴더
 
