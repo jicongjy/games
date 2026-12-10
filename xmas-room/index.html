@@ -185,7 +185,7 @@ const HINTS={
   pipe:['보일러(왼쪽)에서 난로(오른쪽 아래)까지 관이 이어져야 한다. 칸을 누르면 관이 돌아간다.','관은 왼쪽 위 칸에서 시작해 아래로 내려갔다가 오른쪽으로 가는 길 하나뿐이다. 길 밖의 칸은 신경 쓰지 않아도 된다.','첫 칸은 가로, 그다음 칸은 왼쪽에서 들어와 아래로 꺾이고, 가운데 칸은 세로, 그 아래 칸은 위에서 들어와 오른쪽으로 꺾이고, 마지막 칸은 가로다.'],
   bottle:['병 세 개를 두드려 본다. 소리와 색이 서로 이어져 있다.','병을 하나씩 모두 두드린 뒤에, 상자 앞 종이에 그려진 색 순서대로 병을 두드린다.','낮은 소리는 빨강, 중간 소리는 노랑, 높은 소리는 파랑이다. 종이의 색 순서대로 그 색의 병을 누른다.'],
   gear:['시계 아래의 작은 상자는 한밤에만 열린다. 한밤에 시계를 눌러 보고 그 아래를 살핀다.','톱니 세 개를 축에 끼운다. 상자 뚜껑 안쪽에 순서의 규칙이 새겨져 있다.','가장 작은 톱니를 맨 위, 큰 톱니를 맨 아래 축에 끼운다.'],
-  final:['트리에도 식탁에도 아직 빠진 것이 있다.','가족이 다 앉은 식탁과 별이 켜진 트리가 필요하다.','별은 트리 꼭대기에 올리고, 오르골은 식탁에 올려놓는다.']
+  final:['식탁에 올릴 것이 아직 덜 모였다.','한밤의 식탁에는 케이크, 불 붙은 초, 소리 나는 오르골이 모두 있어야 하고 트리에도 불이 켜져 있어야 한다.','초는 저녁의 벽난로 불로 붙인다. 오르골은 태엽을 감은 뒤 올린다.']
 };
 const MSG0='저녁의 거실이다. 눌러 볼 곳을 찾아보자.';
 
@@ -613,7 +613,7 @@ function render(){
   if(S.butter)items.push(['butter','버터']);
   if(S.flour)items.push(['flour','밀가루']);
   if(S.album)items.push(['album','가족 앨범']);
-  if(S.candles)items.push(['candle','초']);
+  if(S.candles)items.push(['candle',RULES.candle(S.candleLitAt,S.time)==='lit'?'불 붙은 초':S.candleLitAt?'꺼진 초':'초']);
   if(S.clockKey&&!S.wound)items.push(['windkey','태엽 키']);
   if(S.orgel)items.push(['orgel','오르골']);
   if(S.star&&!S.starOn)items.push(['star','별 장식']);
@@ -846,11 +846,20 @@ function seatCheck(){
 }
 function seatsDone(){
   const cells=SEATX.map((x,i)=>({id:'seat'+i,tag:'div',x:x-9,y:40,w:18,h:18,cls:'filled',html:SEAT_ANS[i]}));
-  const fin=S.orgel&&S.starOn;
-  if(fin)cells.push({id:'fin',x:20,y:98,w:60,h:15,cls:'pri',html:'오르골 올려놓기',attrs:{'data-act':'finale'}});
+  const miss=finaleMissing(),fin=!miss;
+  if(fin)cells.push({id:'fin',x:20,y:98,w:60,h:15,cls:'pri',html:'초를 꽂고 오르골 올리기',attrs:{'data-act':'finale'}});
   Z.open({draw:c=>drawSeatsZ(c,true),cells});
   Z.tap=b=>{if(b.dataset.act)act(b.dataset.act)};
-  msgTemp(fin?'다섯 자리에 모두 사람이 앉았다.':S.orgel?'오르골을 올리기엔 아직 이르다. 트리의 불빛이 켜지지 않았다.':'다섯 자리에 모두 사람이 앉았다.');
+  msgTemp(fin?'다섯 자리에 모두 사람이 앉았다. 이제 케이크에 초를 꽂고 오르골을 올려놓을 수 있다.':miss);
+}
+function finaleMissing(){ // 비어 있으면 '', 아니면 부족한 것을 알려 주는 문장
+  if(S.time!=='mid')return'다섯 자리에 모두 사람이 앉았다. 소원은 한밤에 빌어야 할 것 같다.';
+  if(!S.cakeOut)return'다섯 자리에 모두 사람이 앉았다. 식탁 가운데가 비어 있다. 케이크가 있어야 한다.';
+  if(!S.starOn)return'다섯 자리에 모두 사람이 앉았다. 트리에 아직 불이 켜지지 않았다.';
+  if(RULES.candle(S.candleLitAt,S.time)!=='lit')return S.candleLitAt?'초가 꺼져 있다. 저녁에 벽난로 불을 붙인 초여야 한밤까지 탄다.':'케이크에 꽂을 불 붙은 초가 없다. 저녁의 벽난로 불을 이용해 보자.';
+  if(!S.orgel)return'케이크 옆에 놓을 오르골이 없다.';
+  if(!S.wound)return'오르골은 태엽이 풀려 있어 소리가 나지 않는다. 태엽부터 감아야 한다.';
+  return'';
 }
 /* ===== 가족 앨범(가진 물건) ===== */
 function albumOpen(){
@@ -1197,6 +1206,7 @@ function atticCheck(){
 let brickIn=[];
 function fireModal(){
   addNote('fire');
+  if(S.candles&&!S.candleLitAt&&RULES.candleCanLight(S.time)){S.candleLitAt='eve';save();say('초 끝을 벽난로 불에 가져다 댔다. 초에 불이 붙었다. 저녁에 붙인 불은 한밤까지는 타지만 새벽이면 꺼질 것이다.');render();return}
   if(!RULES.fireTouchable(S.time)){say(RULES.fire(S.time)==='blaze'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.');return}
   if(S.star){say('벽돌 하나가 빠져 있다. 별 장식을 꺼낸 자리다.');return}
   addNote('bricks');bricksOpen();
@@ -1225,7 +1235,7 @@ function brickCheck(){
 function ending(){
   S.ended=true;save();ov.classList.remove('zoom');ov.style.cssText='';
   const n=S.hintsUsed;const star=n===0?'★★★':n<=3?'★★☆':'★☆☆';
-  card.innerHTML=`<h2>소원이 이루어졌다</h2><p>케이크 옆에서 오르골이 조용히 울리자 트리의 별이 환하게 켜졌다. 그때, 현관문을 똑똑 두드리는 소리.</p><p>"다 같이 모였구나."</p><p>할머니의 소원이 이루어지고, 12월 24일 밤이 지나 25일 아침이 밝았다.</p><p><b>힌트 ${n}번 사용 · 단서 ${S.notes.length}개 기록 · ${star}</b></p><div class="row"><button class="btn pri" data-act="restart">처음부터 다시</button></div><p class="small">메리 크리스마스.</p>`;
+  card.innerHTML=`<h2>소원이 이루어졌다</h2><p>케이크의 촛불이 일렁이는 가운데 오르골이 조용히 울리자 트리의 별이 한 번 더 반짝였다. 그때, 현관문을 똑똑 두드리는 소리.</p><p>"다 같이 모였구나."</p><p>할머니의 소원이 이루어지고, 12월 24일 밤이 지나 25일 아침이 밝았다.</p><p><b>힌트 ${n}번 사용 · 단서 ${S.notes.length}개 기록 · ${star}</b></p><div class="row"><button class="btn pri" data-act="restart">처음부터 다시</button></div><p class="small">메리 크리스마스.</p>`;
   ov.classList.add('show');
 }
 
@@ -1274,7 +1284,7 @@ document.getElementById('hintBtn').addEventListener('click',askHint);
 document.getElementById('hintBtn').innerHTML=icon('hint');document.getElementById('menuBtn').innerHTML=icon('menu');
 document.getElementById('menuBtn').addEventListener('click',()=>{if(S.ended)return;open('<h2>설정</h2><p>처음부터 다시 시작하면 지금까지의 진행과 단서 노트가 지워진다.</p><div class="row"><button class="btn pri" data-act="reset">처음부터 다시 시작</button></div>')});
 document.getElementById('mapBtn').addEventListener('click',()=>{if(!S.ended)mapModal()});
-document.getElementById('inv').addEventListener('click',e=>{if(S.ended)return;const it=e.target.closest('[data-item]');if(!it)return;const k=it.dataset.item;if(k==='orgel'&&S.orgel)orgelModal();else if(k==='album')albumOpen();else if(k==='butter')msgTemp('차가운 버터다.');else if(k==='candle')msgTemp('작은 초다. 불을 붙여야 한다.');else if(k==='key')msgTemp('서랍장 열쇠다. 거실의 서랍장에 맞을 것 같다.');else if(k==='key2')msgTemp('현관 열쇠다. 거실 문을 열 수 있다.');else if(k==='flour')msgTemp('고운 밀가루다. 요리에 쓸 것이다.');else if(k==='windkey')msgTemp('오르골의 태엽을 감는 열쇠다.');else if(k==='shovel')msgTemp('눈과 흙을 파낼 수 있는 삽이다.');else if(k==='egg')msgTemp('신선한 달걀이다. 어디엔가 쓸 데가 있을 것이다.')});
+document.getElementById('inv').addEventListener('click',e=>{if(S.ended)return;const it=e.target.closest('[data-item]');if(!it)return;const k=it.dataset.item;if(k==='orgel'&&S.orgel)orgelModal();else if(k==='album')albumOpen();else if(k==='butter')msgTemp('차가운 버터다.');else if(k==='candle'){const c=RULES.candle(S.candleLitAt,S.time);msgTemp(c==='lit'?'불이 붙은 초다. 한밤까지는 탈 것이다.':c==='out'?'초가 꺼져 있다. 저녁의 벽난로 불로만 붙일 수 있었다.':'작은 초다. 불을 붙여야 한다. 불은 저녁의 벽난로에 있다.')}else if(k==='key')msgTemp('서랍장 열쇠다. 거실의 서랍장에 맞을 것 같다.');else if(k==='key2')msgTemp('현관 열쇠다. 거실 문을 열 수 있다.');else if(k==='flour')msgTemp('고운 밀가루다. 요리에 쓸 것이다.');else if(k==='windkey')msgTemp('오르골의 태엽을 감는 열쇠다.');else if(k==='shovel')msgTemp('눈과 흙을 파낼 수 있는 삽이다.');else if(k==='egg')msgTemp('신선한 달걀이다. 어디엔가 쓸 데가 있을 것이다.')});
 function onObj(o){
   if(S.ended)return;
   S.seen[o+S.time]=1;S.seen[o]=1;
@@ -1307,8 +1317,8 @@ cv.addEventListener('click',e=>{if(swiped){swiped=false;return}const o=hitTest(e
 cv.addEventListener('pointermove',e=>{cv.style.cursor=hitTest(e)&&!S.ended?'pointer':'default'});
 function act(a){
   if(a==='play')playNotes(BRICK_ANS);
-  else if(a==='starOn'){S.starOn=true;close();say('별이 꼭대기에 걸리자 트리에 불이 모두 들어왔다. 이제 식탁에 오르골을 올려놓으면 된다.');render()}
-  else if(a==='finale')ending();
+  else if(a==='starOn'){S.starOn=true;close();say('별이 꼭대기에 걸리자 트리에 불이 모두 들어왔다. 이제 한밤의 식탁을 마무리하자.');render()}
+  else if(a==='finale'){if(finaleMissing())return;ending()}
   else if(a==='reset'){if(confirm('처음부터 다시 시작한다. 지금까지의 진행이 지워진다.')){close();S=fresh();LEGACY=null;store.del('state');render();showIntro()}}
   else if(a==='restart'){S=fresh();LEGACY=null;store.del('state');close();render();showIntro()}
 }
