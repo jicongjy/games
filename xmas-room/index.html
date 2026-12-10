@@ -38,7 +38,7 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 #dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 #dots i{width:7px;height:7px;background:#fff4de55;border:2px solid #000;display:block}
 #dots i.on{background:var(--gold)}
-#toast{position:absolute;left:50%;top:50px;transform:translateX(-50%);background:var(--gold);color:var(--ink);border:2px solid #000;padding:6px 10px;font-size:14px;z-index:3;display:none;max-width:92%;text-align:center;box-shadow:0 3px 0 #000}
+#toast{pointer-events:none;position:absolute;left:50%;top:50px;transform:translateX(-50%);background:var(--gold);color:var(--ink);border:2px solid #000;padding:6px 10px;font-size:14px;z-index:3;display:none;max-width:92%;text-align:center;box-shadow:0 3px 0 #000}
 /* 대사줄 */
 #msg{flex:none;height:76px;overflow-y:auto;padding:7px 10px;background:var(--panel);border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--rim);line-height:1.45}
 /* 아래: 가진 물건과 도구 */
@@ -47,8 +47,8 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 #msg.ask{padding-top:5px;padding-bottom:5px}
 #dock{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 #inv{display:flex;gap:6px;min-width:0}
-.si{flex:0 1 40px;width:40px;height:40px;min-width:30px;display:flex;align-items:center;justify-content:center;background:#1b1424;border:2px solid var(--line);box-shadow:inset 0 0 0 2px #2c2140;padding:0}
-.si svg{width:24px;height:24px}
+.si{flex:0 1 40px;width:40px;height:40px;min-width:26px;display:flex;align-items:center;justify-content:center;background:#1b1424;border:2px solid var(--line);box-shadow:inset 0 0 0 2px #2c2140;padding:0}
+.si svg{width:24px;height:24px;max-width:100%}
 .si.chip{cursor:pointer;background:var(--panel2);box-shadow:inset 0 0 0 2px var(--rim)}
 #btns{display:flex;gap:6px}
 .bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -88,6 +88,20 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 .zc.paper{display:block;padding:8px 10px;background:#fffbe8;border:3px dashed #8a6f4a;box-shadow:none;cursor:default;line-height:1.45}
 .zc.paper b{color:var(--wine)}
 .zc .zn{color:#8a6f4a}
+.zc.dial{font-size:24px;background:#fff4de}
+.zc.arrow{font-size:22px}
+.zc.hid{display:none}
+.zc.pipe{background:#fff4de;padding:0}
+.zc.pipe svg,.zc.gear svg{width:78%;height:78%;display:block}
+.zc.gear{padding:0}
+.zc.paper.cal{padding:6px 8px;line-height:1.25}
+.zc.paper .cg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:4px 0}
+.zc.paper .cg i{font-style:normal}
+.zc.paper .cg .c24{border:2px solid #d63a3a;border-radius:50%}
+.zc.paper .sticky{background:#ffe27a;border:2px solid #b8902a;padding:4px 6px;margin-top:6px}
+.zc.cap{display:block;padding:6px 8px;background:rgba(21,16,27,.85);color:var(--cream);border:2px solid #8a6f4a;box-shadow:none;cursor:default;line-height:1.35}
+.zc.item{flex-direction:column;gap:2px;font-size:12px}
+.zc.item svg{width:28px;height:28px}
 .hud{position:absolute;top:6px;z-index:3}
 #mapBtn{left:6px;min-height:34px;height:34px;padding:0 12px}
 #pname{right:6px;background:rgba(21,16,27,.75);border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--rim);padding:6px 10px;font-size:14px;pointer-events:none}
@@ -159,6 +173,11 @@ const HINTS={
   tree:['저녁의 트리는 맨 나무다. 다른 시간의 트리는 어떻게 생겼을까?','한밤의 트리를 눌러 장식을 자세히 본다. 위에서 아래로 순서가 있다.','빨간 동그라미, 금빛 마름모, 초록 세모, 은빛 네모. 위에서 아래 순서다.'],
   seats:['저녁에는 자리가 비어 있다. 한밤에 앉았던 사람들의 기록이 남아 있을 수도 있다.','한밤에 식탁을 눌러 메모를 읽는다. 자리 번호는 왼쪽부터 1~5번이다.','1번 할머니, 2번 아빠, 3번 엄마, 4번 누나, 5번 막내.'],
   bricks:['서랍을 열면 소리가 나는 물건이 있다. 소리는 눈으로도 볼 수 있다.','오르골의 음표 색을 순서대로 기억한다. 벽난로는 식은 뒤에야 만질 수 있다.','새벽에 벽돌을 빨강, 노랑, 파랑, 노랑 순서로 누른다.'],
+  kitchen:['부엌 서랍 자물쇠는 네 자리 숫자다. 달력에 눈에 띄는 숫자가 있지만 그것이 답일까?','달력 포스트잇에 단서가 있다. 번호는 날짜가 아니라 거실 시계가 가리키는 숫자들이다.','저녁, 한밤, 새벽에 시계가 가리키는 시(時)를 차례로 이어 쓴다. 6시, 12시, 5시, 즉 6125.'],
+  yard:['마당의 눈을 눌러 본다. 발자국이 보이는 시간대가 따로 있다.','큰 장화 자국만 따라간다. 작은 발자국은 다른 곳으로 향한다. 집에서 헛간까지의 방향을 읽는다.','아래, 오른쪽, 아래, 오른쪽 순서로 헛간 자물쇠를 누른다.'],
+  pipe:['보일러(왼쪽)에서 난로(오른쪽 아래)까지 관이 이어져야 한다. 칸을 누르면 관이 돌아간다.','관은 왼쪽 위 칸에서 시작해 아래로 내려갔다가 오른쪽으로 가는 길 하나뿐이다. 길 밖의 칸은 신경 쓰지 않아도 된다.','첫 칸은 가로, 그다음 칸은 왼쪽에서 들어와 아래로 꺾이고, 가운데 칸은 세로, 그 아래 칸은 위에서 들어와 오른쪽으로 꺾이고, 마지막 칸은 가로다.'],
+  bottle:['병 세 개를 두드려 본다. 소리와 색이 서로 이어져 있다.','병을 하나씩 모두 두드린 뒤에, 상자 앞 종이에 그려진 색 순서대로 병을 두드린다.','낮은 소리는 빨강, 중간 소리는 노랑, 높은 소리는 파랑이다. 종이의 색 순서대로 그 색의 병을 누른다.'],
+  gear:['시계 아래의 작은 상자는 한밤에만 열린다. 한밤에 시계를 눌러 보고 그 아래를 살핀다.','톱니 세 개를 축에 끼운다. 상자 뚜껑 안쪽에 순서의 규칙이 새겨져 있다.','가장 작은 톱니를 맨 위, 큰 톱니를 맨 아래 축에 끼운다.'],
   final:['트리에도 식탁에도 아직 빠진 것이 있다.','가족이 다 앉은 식탁과 별이 켜진 트리가 필요하다.','별은 트리 꼭대기에 올리고, 오르골은 식탁에 올려놓는다.']
 };
 const MSG0='저녁의 거실이다. 눌러 볼 곳을 찾아보자.';
@@ -169,9 +188,9 @@ function fresh(){return{v:SAVE_V,face:1,time:'eve',
   deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,
   // 재설계 M3에서 쓰는 칸(M2에서 구조만 준비): 병 소리, 시계 상자, 태엽, 외투, 이름표 배치와 한밤 결과, 케이크, 초
   bottles:{lo:false,mid:false,hi:false},clockKey:false,wound:false,coat:false,seatPlaced:null,seatResult:null,cake:false,candles:false,candleLitAt:null,
-  place:'living',visited:{living:1},flags:{yardKey:false,shovel:false,chimney:false,boiler:false,atticStairs:false},
-  hints:{tree:0,seats:0,bricks:0,final:0,wind:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
-function progressOf(s){return s.time!=='eve'||!!(s.deco||s.key||s.drawer||s.orgel||s.seated||s.star||s.starOn||s.hintsUsed>0)}
+  kitchen:{open:false},recipe1:false,recipe2:false,flour:false,crate:false,clockBox:false,ornFound:{A:false,B:false,C:false,D:false},clockSeen:{eve:false,mid:false,dawn:false},shed:{open:false,egg:false},place:'living',visited:{living:1},flags:{yardKey:false,shovel:false,chimney:false,boiler:false,atticStairs:false},
+  hints:{tree:0,seats:0,bricks:0,final:0,wind:0,kitchen:0,yard:0,pipe:0,bottle:0,gear:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
+function progressOf(s){return s.time!=='eve'||!!((s.kitchen&&s.kitchen.open)||s.deco||s.key||s.drawer||s.orgel||s.seated||s.star||s.starOn||s.hintsUsed>0)}
 let LEGACY=null; // 옛 저장이 있었을 때 인트로에서 한 번 알린다
 function loadState(){
   const j=store.get('state');if(!j)return fresh();
@@ -179,7 +198,7 @@ function loadState(){
   if(!o||typeof o!=='object'||Array.isArray(o)){store.set('backup:bad',j);return fresh()}
   if(o.v===SAVE_V){
     const f=fresh(),s=Object.assign(f,o);
-    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);s.flags=Object.assign(fresh().flags,o.flags);if(!s.visited||typeof s.visited!=='object')s.visited={living:1};
+    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);s.flags=Object.assign(fresh().flags,o.flags);['kitchen','ornFound','clockSeen','shed'].forEach(k=>{s[k]=Object.assign(fresh()[k],o[k])});if(!s.visited||typeof s.visited!=='object')s.visited={living:1};
     if(!Array.isArray(s.notes))s.notes=[];if(!s.seen||typeof s.seen!=='object')s.seen={};if(![0,1,2].includes(s.face))s.face=1;
     return s;
   }
@@ -246,8 +265,13 @@ function drawClock(t){
   for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=x*x+y*y;if(d<=r*r)P(cx+x,cy+y,d>(r-1)*(r-1)?'#5a3523':'#fff4de')}
   const hand=(x2,y2,c)=>{const n=Math.max(Math.abs(x2-cx),Math.abs(y2-cy));for(let i=0;i<=n;i++)P(Math.round(cx+(x2-cx)*i/n),Math.round(cy+(y2-cy)*i/n),c)};
   hand(113,3,'#8a2f3c');
-  if(t==='eve')hand(113,12,'#2b1b24');else if(t==='mid')hand(111,5,'#2b1b24');else hand(110,11,'#2b1b24');
+  if(t==='eve')hand(113,13,'#2b1b24');else if(t==='mid')hand(113,5,'#2b1b24');else hand(116,12,'#2b1b24');
   P(cx,cy,'#2b1b24');
+}
+function drawClockBox(t){
+  R(106,17,14,9,'#2b1b24');R(107,18,12,7,t==='mid'?'#14101a':'#7a4a2f');
+  if(t==='mid'){[[110,21],[113,21],[116,21]].forEach(([x,y],i)=>R(x-1,y-1,3,3,S.clockBox?'#ffd34d':'#b8902a'))}
+  else R(112,21,2,2,'#ffd34d');
 }
 function drawWindow(t,f){
   const pal=PAL[t];
@@ -352,6 +376,7 @@ function drawYard(t,f){
   box(116,54,18,22,'#3a2418','#2b1b24');R(116,64,18,1,'#9aa6b0');R(130,62,2,3,'#ffd34d');
   R(84,94,26,14,'#6a4a3a');R(84,94,26,2,'#fff');R(96,94,2,14,'#3b2418');R(90,100,3,2,'#ffd34d');R(101,100,3,2,'#ffd34d');
   R(64,88,1,10,'#7a4a2f');R(74,88,1,10,'#7a4a2f');R(62,90,16,1,'#7a4a2f');R(62,94,16,1,'#7a4a2f');
+  if(t==='mid'){[[70,79],[75,81],[81,79],[88,81],[94,79],[100,81],[106,79],[112,81]].forEach(([x,y])=>R(x,y,3,2,'#8a97b0'));[[66,96],[69,99],[72,96]].forEach(([x,y])=>P(x,y,'#8a97b0'))}
   for(let i=0;i<18;i++)P((i*47+f*(1+i%3))%W,(i*29+f*2)%110,'#fff');
 }
 function drawCellar(t,f){
@@ -364,7 +389,8 @@ function drawCellar(t,f){
   box(90,80,16,12,'#8d5a42','#1c1b26');box(108,76,14,16,'#7a4a2f','#1c1b26');
   R(124,24,2,68,'#9a6a40');R(136,24,2,68,'#9a6a40');for(let y=28;y<90;y+=8)R(126,y,10,2,'#b88a58');
   R(120,8,22,16,T3(t,'#f2c890','#4a5a8a','#cfe6f5'));
-  ctx.fillStyle='rgba(8,6,16,.3)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=S.flags.boiler?'rgba(8,6,16,.3)':'rgba(4,3,10,.74)';ctx.fillRect(0,0,W,H);
+  if(S.flags.boiler){R(66,44,14,2,'#ff8a1f')}
 }
 function drawFireIn(t,f){
   R(0,0,W,125,'#17100f');
@@ -392,9 +418,9 @@ function drawAttic(t,f){
 }
 const PLACES={
   living:{name:'거실',faces:3,live:true,draw:drawLiving},
-  kitchen:{name:'부엌',faces:1,live:false,draw:drawKitchen},
-  yard:{name:'마당',faces:1,live:false,draw:drawYard},
-  cellar:{name:'지하실',faces:1,live:false,draw:drawCellar},
+  kitchen:{name:'부엌',faces:1,live:true,draw:drawKitchen},
+  yard:{name:'마당',faces:1,live:true,draw:drawYard},
+  cellar:{name:'지하실',faces:1,live:true,draw:drawCellar},
   fire:{name:'벽난로 속',faces:1,live:false,draw:drawFireIn},
   attic:{name:'다락방',faces:1,live:false,draw:drawAttic}
 };
@@ -412,15 +438,15 @@ function lockMsg(id){ // null이면 들어갈 수 있다
 }
 const EXITTO={kdoor:'kitchen',door:'yard',y_hatch:'cellar',f_up:'attic'};
 const HITS={
-  living:[['clock',HIT.clock],['tree',HIT.tree],['fire',HIT.fire],['kdoor',[142,24,22,42]],['drawer',HIT.drawer],['door',HIT.door],['table',HIT.table]],
-  kitchen:[['k_out',[124,38,14,52]]],
-  yard:[['y_house',[62,42,16,32]],['y_hatch',[84,92,26,16]],['y_shed',[116,54,18,22]]],
-  cellar:[['c_up',[122,22,16,70]]],
+  living:[['clock',HIT.clock],['cbox',[106,17,14,9]],['tree',HIT.tree],['fire',HIT.fire],['kdoor',[142,24,22,42]],['drawer',HIT.drawer],['door',HIT.door],['table',HIT.table]],
+  kitchen:[['k_out',[124,38,14,52]],['k_cal',[80,30,10,14]],['k_oven',[102,74,18,16]],['k_drawer',[76,70,23,22]],['k_fridge',[62,34,14,58]]],
+  yard:[['y_house',[62,42,16,32]],['y_hatch',[84,92,26,16]],['y_shed',[116,54,18,22]],['y_snow',[61,78,78,30]]],
+  cellar:[['c_up',[122,22,16,70]],['c_boiler',[62,44,22,46]],['c_shelf',[90,46,32,22]],['c_crate',[90,78,34,16]]],
   fire:[['f_down',[72,98,56,24]],['f_up',[80,4,40,36]]],
   attic:[['a_down',[110,94,28,26]]]
 };
 function hitList(){return HITS[S.place].filter(([k])=>k!=='kdoor'||isLive('kitchen'))}
-const SPK={clock:[119,3],tree:[79,43],fire:[27,63],drawer:[158,72],table:[105,98],door:[190,50],kdoor:[153,40]};
+const SPK={cbox:[113,21],c_boiler:[73,66],c_shelf:[106,56],c_crate:[107,86],k_cal:[85,36],k_drawer:[100,80],k_oven:[111,82],k_fridge:[69,60],y_snow:[75,90],y_shed:[125,64],clock:[119,3],tree:[79,43],fire:[27,63],drawer:[158,72],table:[105,98],door:[190,50],kdoor:[153,40]};
 let peekUntil=0;
 function peekOn(){return Date.now()<peekUntil}
 function peekWant(k){ // "누를 곳 보기"에서 표시할 곳(평소에는 반짝임을 쓰지 않는다)
@@ -430,6 +456,15 @@ function peekWant(k){ // "누를 곳 보기"에서 표시할 곳(평소에는 �
   if(k==='fire'){if(S.star)return false;return sn('fire'+t)}
   if(k==='drawer'){if(S.drawer)return false;if(S.key)return true;return sn('drawer')}
   if(k==='table'){if(S.seated)return S.orgel&&S.starOn;return sn('table'+t)}
+  if(k==='k_cal')return sn('k_cal');
+  if(k==='k_drawer')return !S.kitchen.open&&(sn('k_drawer')||S.clockSeen.eve&&S.clockSeen.mid&&S.clockSeen.dawn);
+  if(k==='y_snow')return t==='mid'&&sn('y_snow'+t);
+  if(k==='y_shed')return !S.shed.open&&S.seen.y_snowmid===1;
+  if(k==='c_boiler')return !S.flags.boiler;
+  if(k==='c_shelf')return S.flags.boiler&&!S.crate&&sn('c_shelf');
+  if(k==='c_crate')return S.flags.boiler&&!S.crate&&S.bottles.lo&&S.bottles.mid&&S.bottles.hi;
+  if(k==='cbox')return !S.clockBox&&t==='mid'&&sn('cbox'+t);
+  if(k==='k_fridge'||k==='k_oven')return false;
   if(EXITTO[k]){const to=EXITTO[k];return isLive(to)&&!S.visited[to]&&!lockMsg(to)}
   return false;
 }
@@ -450,7 +485,7 @@ function drawLiving(t,f){
   for(let x=0;x<W;x+=20)R(x,76,1,12,'#2b1b24');
   R(0,90,W,35,pal.floor);R(0,89,W,2,'#5a3523');
   [96,103,111,119].forEach((y,i)=>{R(0,y,W,1,pal.floor2);for(let x=(i*37)%50;x<W;x+=50)R(x,y-6<90?90:y-6,1,6,pal.floor2)});
-  drawWindow(t,f);drawClock(t);drawFire(t,f);drawTree(f);
+  drawWindow(t,f);drawClock(t);drawClockBox(t);drawFire(t,f);drawTree(f);
   if(isLive('kitchen')){R(141,23,24,44,'#5a3523');R(143,25,20,42,T3(t,'#ffe3a0','#6a5a3a','#f1e2b8'));R(143,25,20,1,'#fff');R(158,48,2,3,'#ffd34d')}
   drawDrawer();drawDoor();drawTable(t,f);
   if(t==='mid'){ctx.fillStyle='rgba(10,10,40,.12)';ctx.fillRect(0,0,W,H)}
@@ -477,6 +512,13 @@ const ICONMAP={
   menu:{p:{c:'#fff4de'},m:['.........','.ccccccc.','.........','.ccccccc.','.........','.ccccccc.','.........','.........','.........']},
   key:{p:{y:'#ffd34d',d:'#b8902a'},m:['..yyy....','.y...y...','.y...y...','..yyy....','...y.....','...yyyy..','...y.....','...yyy...','...d.....']},
   orgel:{p:{b:'#a06a3c',d:'#5a3820',y:'#ffd34d',w:'#fff4de'},m:['ddddddddd','bbbbbbbbb','bbbbwbbbb','bbbbwwbbb','bbbbwbwbb','bbwwwbbbb','bbwwbbbbb','bbbbybbbb','ddddddddd']},
+  key2:{p:{s:'#c9d2dc',d:'#7a8696'},m:['.sss.....','s...s....','s...s....','.sss.....','..s......','..ssss...','..s.s....','..ssss...','..d......']},
+  shovel:{p:{s:'#c9d2dc',w:'#a06a3c',d:'#6a4326'},m:['.....w...','....w....','...w.....','..w......','.sws.....','ssss.....','sssss....','.sss.....','.........']},
+  egg:{p:{w:'#fff4de',e:'#e6c9a0',d:'#b99a6a'},m:['....w....','...www...','..wwwww..','.wwwwwww.','.wwwwwww.','.wwwwwee.','..wweee..','...eee...','.........']},
+  flour:{p:{w:'#fff4de',g:'#c9b38a',d:'#8a6f4a'},m:['..dddd...','.dwwwwd..','dwwwwwwd.','dwggggwd.','dwwwwwwd.','dwwwwwwd.','dwwwwwwd.','.dddddd..','.........']},
+  windkey:{p:{y:'#ffd34d',d:'#b8902a'},m:['.........','..yyyyy..','.yy...yy.','.y.....y.','.yy...yy.','..yyyyy..','....y....','....yy...','....dy...']},
+  blade:{p:{s:'#c9d2dc',d:'#7a8696'},m:['.........','..sssss..','.sssssss.','.sssssss.','.sssssss.','..sssss..','...sss...','....d....','.........']},
+  handle:{p:{w:'#a06a3c',d:'#6a4326'},m:['.......w.','......w..','.....w...','....w....','...w.....','..w......','.wd......','.d.......','.........']},
   star:{p:{y:'#ffd34d',o:'#ff9a3c'},m:['....y....','....y....','...yyy...','yyyyyyyyy','.yyyyyyy.','..yyyyy..','..yy.yy..','.yy...yy.','.o.....o.']}
 };
 function icon(n){const d=ICONMAP[n];let r='';d.m.forEach((row,y)=>{for(let x=0;x<row.length;x++){const c=d.p[row[x]];if(c)r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`}});return`<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
@@ -534,9 +576,14 @@ function render(){
   document.getElementById('timebar').innerHTML=TIMES.map(([k,n])=>`<button class="btn tbtn ${S.time===k?'on':''}" data-time="${k}">${icon({eve:'sun',mid:'moon',dawn:'dawn'}[k])}<span>${n}</span></button>`).join('');
   const items=[];
   if(S.key&&!S.drawer)items.push(['key','서랍 열쇠']);
+  if(S.flags.yardKey&&!S.visited.yard)items.push(['key2','현관 열쇠']);
+  if(S.flags.shovel&&!S.visited.cellar)items.push(['shovel','삽']);
+  if(S.shed.egg)items.push(['egg','달걀']);
+  if(S.flour)items.push(['flour','밀가루']);
+  if(S.clockKey&&!S.wound)items.push(['windkey','태엽 키']);
   if(S.orgel)items.push(['orgel','오르골']);
   if(S.star&&!S.starOn)items.push(['star','별 장식']);
-  document.getElementById('inv').innerHTML=[0,1,2,3].map(n=>items[n]?`<button class="btn si chip" data-item="${items[n][0]}" aria-label="${items[n][1]}">${icon(items[n][0])}<span class="sr">${items[n][1]}</span></button>`:'<span class="si"></span>').join('');
+  document.getElementById('inv').innerHTML=[0,1,2,3,4].map(n=>items[n]?`<button class="btn si chip" data-item="${items[n][0]}" aria-label="${items[n][1]}">${icon(items[n][0])}<span class="sr">${items[n][1]}</span></button>`:'<span class="si"></span>').join('');
   const mm=document.getElementById('msg');mm.classList.remove('ask');mm.textContent=S.msg;
   updateNoteBtn();
   save();
@@ -554,6 +601,17 @@ function setTime(k){
 
 /* ===== 단서 노트 ===== */
 const NOTES={
+  cal:{title:'부엌 달력',body:()=>'<p>12월 달력에 24일이 빨간 동그라미로 표시되어 있다. 아래 노란 포스트잇: "서랍 번호는 날짜가 아니다. 시계가 알고 있다. 저녁, 한밤, 새벽 순서로."</p>',done:()=>S.kitchen.open},
+  kdrawer:{title:'부엌 서랍의 숫자 자물쇠',body:()=>'<p>네 자리 숫자를 맞추는 자물쇠다.</p>',done:()=>S.kitchen.open},
+  clockhr:{title:'시계가 가리킨 시각',body:()=>{const h={eve:6,mid:12,dawn:5};return'<p>'+TIMES.map(([k,n])=>n+': '+(S.clockSeen[k]?h[k]+'시':'아직 모른다')).join('<br>')+'</p>'},done:()=>S.kitchen.open},
+  recipe1:{title:'찢어진 레시피 ①',body:()=>'<p>낡은 레시피의 윗부분만 남아 있다. 나머지 반쪽(②)이 어딘가에 있을 것이다.</p>',done:()=>false},
+  foot:{title:'마당의 발자국',body:()=>'<p>한밤의 마당 눈 위에 큰 장화 자국과 작은 발자국이 나 있다. 서로 향하는 곳이 다르다.</p>',done:()=>S.shed.open},
+  shed:{title:'헛간 자물쇠',body:()=>'<p>방향 화살표 네 개를 차례로 눌러 여는 자물쇠다.</p>',done:()=>S.shed.open},
+  pipe:{title:'지하실 보일러',body:()=>'<p>보일러와 난로 사이에 관이 끊겨 있다. 관 칸을 눌러 돌려 이어야 한다.</p>',done:()=>S.flags.boiler},
+  bottles:{title:'지하실 병 선반',body:()=>'<p>크기와 물높이가 다른 병 세 개. 두드리면 소리가 난다.</p>',done:()=>S.crate},
+  crate:{title:'상자 앞 종이',body:()=>'<div class="row">'+CRATE_ANS.map(n=>`<span style="display:inline-block;width:28px;height:28px;border:3px solid #000;background:${NOTE[n].c}"></span>`).join('')+'</div><p>상자 앞에 붙은 색 칸 종이다.</p>',done:()=>S.crate},
+  recipe2:{title:'찢어진 레시피 ②',body:()=>'<p>레시피의 나머지 반쪽. ①과 이어 붙여야 전체가 읽힐 것 같다.</p>',done:()=>false},
+  gear:{title:'시계 상자',body:()=>'<p>한밤에만 열리는 시계 아래의 작은 상자. 톱니 세 개를 끼우는 축이 있고, 뚜껑 안쪽에 글이 새겨져 있다: "아래로 갈수록 큰 톱니."</p>',done:()=>S.clockBox},
   loop:{title:'이상한 시계',body:()=>'<p>시계를 돌리면 <b>저녁, 한밤, 새벽</b>의 거실을 오갈 수 있다.</p><p>시간이 되돌아가도 이 노트는 그대로 남는다.</p>',done:()=>false},
   tree:{title:'한밤의 트리 장식',body:()=>'<div class="row">'+TREE_ANS.map(id=>ornImg(id,40)).join('')+'</div><p>위에서 아래로 걸려 있다. 꼭대기는 비어 있다.</p><p class="small">'+TREE_ANS.map(id=>ORN[id].name).join(' → ')+'</p>',done:()=>S.deco},
   drawer:{title:'잠긴 서랍장',body:()=>'<p>작은 자물쇠가 걸려 있다. 열쇠가 필요하다.</p>',done:()=>S.drawer},
@@ -690,8 +748,8 @@ function syncTree(){
 function treeCheck(){
   if(treeSlots.length<4)return;
   if(treeSlots.every((id,i)=>id===TREE_ANS[i])){
-    S.deco=true;S.key=true;close();
-    say('장식이 모두 걸리자 트리 밑에서 작은 열쇠가 반짝였다. 서랍 열쇠를 얻었다.');render();
+    S.deco=true;close();
+    say('장식이 모두 걸리자 트리가 환하게 빛났다.');render();
   }else{
     Z.shake();treeSlots=[];syncTree();
     msgTemp('장식이 걸렸다가 모두 상자로 돌아갔다. 다른 시간의 트리를 다시 살펴보자.');
@@ -747,11 +805,214 @@ function seatsDone(){
   msgTemp(fin?'다섯 자리에 이름표가 놓였다. 가운데 케이크가 있다.':S.orgel?'오르골을 올리기엔 아직 이르다. 트리의 불빛이 켜지지 않았다.':'다섯 자리에 모두 이름표가 놓였다. 가운데 케이크가 있다.');
 }
 
+/* ===== 부엌: 달력, 숫자 자물쇠 ===== */
+const CLOCKH={eve:6,mid:12,dawn:5};
+const DRAWER_CODE='6125';
+let dial=[0,0,0,0];
+function drawCalZ(c){zwall(c,'#d9c7a8','#cdb996');zr(c,0,0,100,12,'#8a2f3c');zr(c,40,4,4,6,'#ffd34d');zr(c,56,4,4,6,'#ffd34d')}
+function calOpen(){
+  addNote('cal');
+  const days=['일','월','화','수','목','금','토'].map(d=>`<i>${d}</i>`).join('');
+  let g='';for(let i=0;i<2;i++)g+='<i></i>';for(let d=1;d<=31;d++)g+=d===24?`<i class="c24">${d}</i>`:`<i>${d}</i>`;
+  Z.open({draw:drawCalZ,cells:[{id:'cal',tag:'div',x:6,y:16,w:88,h:104,cls:'paper cal',html:`<b>12월</b><div class="cg">${days}${g}</div><div class="sticky">서랍 번호는 날짜가 아니다. 시계가 알고 있다. 저녁, 한밤, 새벽 순서로.</div>`}]});
+  msgTemp('벽에 걸린 달력이다. 24일에 빨간 동그라미가 있고, 포스트잇이 붙어 있다.');
+}
+function drawKDrawerZ(c){
+  zwall(c,'#5a3523','#4a2c1c');zr(c,6,22,88,76,'#8d5a42');zr(c,6,22,88,3,'#a8683f');zr(c,6,95,88,3,'#5a3523');
+  zr(c,44,26,12,10,'#2b1b24');zr(c,46,28,8,6,'#ffd34d');
+}
+function kdrawerOpen(){
+  if(S.kitchen.open){say('서랍은 비어 있다. 열쇠와 레시피는 이미 꺼냈다.');return}
+  addNote('kdrawer');
+  dial=[0,0,0,0];
+  const cells=[0,1,2,3].map(i=>({id:'d'+i,x:10+i*20,y:42,w:18,h:24,cls:'dial',attrs:{'data-dial':i},html:'0',label:`${i+1}번째 숫자`}));
+  cells.push({id:'go',x:28,y:76,w:44,h:15,cls:'pri',html:'열기',attrs:{'data-act':'kopen'}});
+  Z.open({draw:drawKDrawerZ,cells});
+  Z.tap=b=>{
+    const d=b.dataset;
+    if(d.dial!==undefined){const i=+d.dial;dial[i]=(dial[i]+1)%10;Z.set('d'+i,{html:String(dial[i])})}
+    else if(d.act==='kopen')kdrawerTry();
+  };
+  msgTemp('숫자를 누르면 1씩 올라간다. 네 자리를 맞춘 뒤 열기를 누른다.');
+}
+function kdrawerTry(){
+  const v=dial.join('');
+  if(v===DRAWER_CODE){
+    S.kitchen.open=true;S.key=true;S.flags.yardKey=true;S.recipe1=true;S.ornFound.A=true;addNote('recipe1');close();
+    say('찰칵. 서랍이 열렸다. 안에서 서랍장 열쇠, 현관 열쇠, 찢어진 레시피 한 장, 빨간 동그라미 장식을 꺼냈다.');render();
+  }else{
+    Z.shake();
+    msgTemp(v==='1224'?'날짜 그대로는 아닌 것 같다. 자물쇠가 열리지 않는다.':'자물쇠가 열리지 않는다.');
+  }
+}
+/* ===== 마당: 발자국, 헛간 ===== */
+const SHED_ANS=['D','R','D','R'];
+const ARR={U:'↑',D:'↓',L:'←',R:'→'};
+let shedIn=[],shedSel=null;
+function drawFootZ(c){
+  zr(c,0,0,100,125,'#e8eff6');for(let i=0;i<40;i++)zr(c,(i*37)%96,(i*23)%120,3,1,'#cfdbe6');
+  const g=v=>12+v*19; // 5x5 칸의 중심
+  zr(c,g(0)-7,g(0)-7,14,14,'#8a3a2f');zr(c,g(0)-3,g(0),6,7,'#4a1f18'); // 집
+  zr(c,g(2)-8,g(2)-7,16,14,'#7a4a2f');zr(c,g(2)-4,g(2)-1,8,8,'#3a2418'); // 헛간
+  zr(c,g(4)-7,g(4)-4,14,9,'#6a4a3a');zr(c,g(4)-1,g(4)-4,2,9,'#3b2418'); // 해치
+  const path=[[0,0],[0,1],[1,1],[1,2],[2,2]]; // 큰 장화 자국: 집→헛간
+  path.forEach(([x,y],i)=>{if(i===0)return;const [px,py]=path[i-1];for(let k=1;k<=3;k++){const fx=g(px)+(g(x)-g(px))*k/4,fy=g(py)+(g(y)-g(py))*k/4,o=k%2?-2:2;zr(c,fx+(px===x?o:0)-2,fy+(py===y?o:0)-3,4,6,'#8a97b0');zr(c,fx+(px===x?o:0)-1,fy+(py===y?o:0)+3,2,1,'#8a97b0')}});
+  const paw=[[4,0],[4,1],[4,2],[4,3],[4,4]]; // 작은 발자국: 해치 쪽
+  paw.forEach(([x,y],i)=>{if(i===0)return;const [px,py]=paw[i-1];for(let k=1;k<=3;k++){const fy=g(py)+(g(y)-g(py))*k/4;zr(c,g(x)+(k%2?-2:2)-1,fy-1,2,2,'#b4c0d0')}});
+}
+function snowOpen(){
+  if(S.time!=='mid'){say(S.time==='eve'?'눈이 매끈하다. 아직 발자국이 보이지 않는다.':'새로 내린 눈이 발자국을 모두 덮었다.');return}
+  addNote('foot');
+  Z.open({draw:drawFootZ,cells:[{id:'cap',tag:'div',x:4,y:104,w:92,h:17,cls:'cap',html:'눈 위의 발자국을 위에서 본 모습. 왼쪽 위가 집, 가운데가 헛간이다.'}]});
+  Z.tap=null;msgTemp('큰 발자국과 작은 발자국이 나 있다.');
+}
+function drawShedLockZ(c){zwall(c,'#3a2418','#2e1c12');zr(c,6,18,88,92,'#7a4a2f');for(let x=6;x<94;x+=8)zr(c,x,18,1,92,'#5a3523');zr(c,40,28,20,14,'#9aa6b0');zr(c,44,32,12,6,'#2b1b24')}
+function shedOpen(){
+  if(S.shed.open){shedInside();return}
+  addNote('shed');
+  shedIn=[];
+  const cells=[0,1,2,3].map(i=>({id:'s'+i,tag:'div',x:10+i*20,y:50,w:18,h:20,cls:'pip',html:''}));
+  ['U','D','L','R'].forEach((k,i)=>cells.push({id:'a'+k,x:8+i*22,y:84,w:20,h:17,cls:'arrow',html:ARR[k],attrs:{'data-dir':k},label:'방향 '+ARR[k]}));
+  Z.open({draw:drawShedLockZ,cells});
+  Z.tap=b=>{
+    if(!b.dataset.dir||shedIn.length>=4)return;
+    shedIn.push(b.dataset.dir);syncShed();
+    if(shedIn.length===4){
+      if(shedIn.every((k,i)=>k===SHED_ANS[i])){S.shed.open=true;save();shedInside()}
+      else{Z.shake();msgTemp('자물쇠가 덜컥거리다 다시 잠겼다.');setTimeout(()=>{shedIn=[];syncShed()},320)}
+    }
+  };
+  syncShed();msgTemp('방향 화살표를 네 번 눌러 여는 자물쇠다.');
+}
+function syncShed(){for(let i=0;i<4;i++)Z.set('s'+i,{html:shedIn[i]?ARR[shedIn[i]]:'',cls:{on:!!shedIn[i]}})}
+function drawShedInZ(c){zwall(c,'#2a1c14','#33241a');zr(c,0,98,100,27,'#4a3626');zr(c,6,30,88,2,'#7a4a2f')}
+function shedInside(){
+  const cells=[];
+  if(!S.flags.shovel){cells.push({id:'blade',x:10,y:38,w:24,h:24,cls:'item',html:icon('blade')+'삽날',attrs:{'data-it':'blade'}});cells.push({id:'handle',x:38,y:38,w:24,h:24,cls:'item',html:icon('handle')+'손잡이',attrs:{'data-it':'handle'}})}
+  if(!S.shed.egg)cells.push({id:'egg',x:66,y:38,w:24,h:24,cls:'item',html:icon('egg')+'달걀',attrs:{'data-it':'egg'}});
+  if(!S.ornFound.C)cells.push({id:'orn',x:10,y:72,w:24,h:24,cls:'item',html:ornImg('C',28),attrs:{'data-it':'orn'},label:ORN.C.name});
+  cells.push({id:'shov',x:38,y:72,w:52,h:24,cls:'item pri hid',html:icon('shovel')+'삽 챙기기',attrs:{'data-it':'shov'}});
+  Z.open({draw:drawShedInZ,cells});shedSel=null;
+  Z.tap=b=>{
+    const it=b.dataset.it;
+    if(it==='blade'||it==='handle'){
+      if(shedSel&&shedSel!==it){Z.set('blade',{cls:{hid:true}});Z.set('handle',{cls:{hid:true}});Z.set('shov',{cls:{hid:false}});shedSel=null;msgTemp('삽날과 손잡이가 딱 맞았다. 삽이 완성되었다.')}
+      else{shedSel=it;Z.set('blade',{cls:{sel:it==='blade'}});Z.set('handle',{cls:{sel:it==='handle'}});msgTemp('다른 부품과 맞춰 보자.')}
+    }
+    else if(it==='shov'){S.flags.shovel=true;Z.set('shov',{cls:{hid:true}});say('삽을 얻었다. 눈에 덮인 곳을 파낼 수 있을 것이다.');render();msgTemp(S.msg)}
+    else if(it==='egg'){S.shed.egg=true;Z.set('egg',{cls:{hid:true}});say('달걀을 얻었다. 깨지지 않게 조심히 챙겼다.');render();msgTemp(S.msg)}
+    else if(it==='orn'){S.ornFound.C=true;Z.set('orn',{cls:{hid:true}});say('초록 세모 장식을 찾았다.');save();msgTemp(S.msg)}
+  };
+  msgTemp('헛간이 열렸다. 쓸 만한 물건이 있다.');
+}
+/* ===== 지하실: 보일러 관, 병 소리 ===== */
+const PIPE_BASE=[['S','C','C'],['C','S','S'],['C','C','S']];
+const PIPE_GOAL=[[1,2,0],[0,0,0],[0,0,1]]; // 길 위의 칸만 맞으면 된다(길 밖은 아무렇게나)
+let pipeRot=[[0,0,1],[0,1,0],[1,2,0]];
+function pipeConn(r,c){const base=PIPE_BASE[r][c]==='S'?[0,2]:[0,1];return base.map(d=>(d+pipeRot[r][c])%4)}
+function pipeSolved(){ // 보일러(왼쪽 위 칸의 왼쪽)에서 출발해 난로(오른쪽 아래 칸의 오른쪽)에 닿는지 따라간다
+  let r=0,c=0,from=3;
+  for(let i=0;i<12;i++){
+    const cn=pipeConn(r,c);if(!cn.includes(from))return false;
+    const out=cn.find(d=>d!==from),dr=[-1,0,1,0][out],dc=[0,1,0,-1][out];
+    if(r===2&&c===2&&out===1)return true;
+    r+=dr;c+=dc;if(r<0||r>2||c<0||c>2)return false;from=(out+2)%4;
+  }
+  return false;
+}
+function pipeSvg(t,rot){
+  const p=t==='S'?'<rect x="8" y="0" width="4" height="20" fill="#8a5a3c"/><rect x="7" y="0" width="1" height="20" fill="#5a3523"/>':'<rect x="8" y="0" width="4" height="12" fill="#8a5a3c"/><rect x="8" y="8" width="12" height="4" fill="#8a5a3c"/><rect x="7" y="0" width="1" height="12" fill="#5a3523"/>';
+  return`<svg viewBox="0 0 20 20" shape-rendering="crispEdges" style="transform:rotate(${rot*90}deg)">${p}</svg>`;
+}
+function drawBoilerZ(c){
+  zwall(c,'#2a2733','#34303f');
+  zr(c,0,26,10,26,'#6a6e78');zr(c,1,30,3,18,'#9aa0aa');zr(c,4,38,6,4,'#ff8a1f'); // 보일러
+  zr(c,90,80,10,28,'#4a4650');zr(c,92,84,6,10,'#1c1b26');zr(c,92,96,6,8,'#8a2f3c'); // 난로
+  zr(c,0,0,100,12,'#1c1b26');
+}
+function boilerOpen(){
+  if(S.flags.boiler){say('보일러가 따뜻하게 돌아가고 있다.');return}
+  addNote('pipe');
+  const cells=[];
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)cells.push({id:'p'+r+c,x:[11,38,65][c],y:[28,55,82][r],w:25,h:21,cls:'pipe',attrs:{'data-pr':r,'data-pc':c},html:pipeSvg(PIPE_BASE[r][c],pipeRot[r][c]),label:`관 ${r+1}행 ${c+1}열`});
+  Z.open({draw:drawBoilerZ,cells});
+  Z.tap=b=>{
+    const r=+b.dataset.pr,c=+b.dataset.pc;
+    pipeRot[r][c]=(pipeRot[r][c]+1)%4;Z.set('p'+r+c,{html:pipeSvg(PIPE_BASE[r][c],pipeRot[r][c])});
+    if(pipeSolved()){S.flags.boiler=true;save();close();say('관이 이어지자 보일러에 불이 들어오고 지하실 전등이 켜졌다.');render()}
+  };
+  msgTemp('관 칸을 누르면 한 칸씩 돌아간다. 왼쪽 보일러에서 오른쪽 난로까지 이어 보자.');
+}
+const CRATE_ANS=['솔','도','미','도']; // 파랑, 빨강, 노랑, 빨강
+const BOTTLES=[['b0','mid','미',50],['b1','lo','도',85],['b2','hi','솔',25]]; // [칸, 상태키, 음, 물높이%]
+let crateIn=[];
+function bottleBg(note,fill,seen){const col=seen?NOTE[note].c:'#8fb7c8';return`linear-gradient(to top,${col} ${fill}%,rgba(220,235,240,.45) ${fill}%)`}
+function drawCrateZ(c){zwall(c,'#2e2d3a','#232230');zr(c,0,84,100,2,'#7a4a2f');zr(c,6,36,88,3,'#7a4a2f');zr(c,6,78,88,3,'#7a4a2f');zr(c,0,0,100,12,'#1c1b26')}
+function crateOpen(){
+  if(S.crate){say('상자는 비어 있다.');return}
+  addNote('bottles');addNote('crate');
+  crateIn=[];
+  const cells=[];
+  BOTTLES.forEach(([id,k,n,fill],i)=>cells.push({id,x:[12,39,66][i],y:42,w:22,h:34,cls:'bottle',attrs:{'data-bt':n},bg:bottleBg(n,fill,S.bottles[k]),label:'병 '+(i+1)}));
+  CRATE_ANS.forEach((n,i)=>cells.push({id:'t'+i,tag:'div',x:11+i*20,y:88,w:18,h:11,cls:'pip',bg:NOTE[n].c}));
+  for(let i=0;i<4;i++)cells.push({id:'i'+i,tag:'div',x:11+i*20,y:104,w:18,h:11,cls:'pip'});
+  Z.open({draw:drawCrateZ,cells});
+  Z.tap=b=>{
+    const n=b.dataset.bt,bt=BOTTLES.find(x=>x[2]===n);if(!n)return;
+    playNotes([n]);
+    if(!S.bottles[bt[1]]){S.bottles[bt[1]]=true;save();Z.set(bt[0],{});b.style.background=bottleBg(n,bt[3],true);msgTemp('병을 두드리자 맑은 소리가 나고 병 속 물이 색으로 물들었다.');return}
+    if(!(S.bottles.lo&&S.bottles.mid&&S.bottles.hi)){msgTemp('다른 병도 두드려 보자.');return}
+    if(crateIn.length>=4)return;
+    crateIn.push(n);syncCrate();
+    if(crateIn.length===4){
+      if(crateIn.every((x,i)=>x===CRATE_ANS[i])){
+        S.crate=true;S.recipe2=true;S.flour=true;S.ornFound.D=true;addNote('recipe2');close();
+        say('상자가 열렸다. 안에서 레시피 ②, 밀가루, 은빛 네모 장식을 꺼냈다.');render();
+      }else{Z.shake();msgTemp('상자는 꿈쩍도 하지 않는다. 종이의 색 순서를 다시 본다.');setTimeout(()=>{crateIn=[];syncCrate()},320)}
+    }
+  };
+  syncCrate();msgTemp('병을 하나씩 두드려 본다. 상자 앞 종이에 색 칸이 네 개 붙어 있다.');
+}
+function syncCrate(){for(let i=0;i<4;i++)Z.set('i'+i,{});const el=n=>Z.map['i'+n];for(let i=0;i<4;i++){const e=el(i);if(e)e.style.background=crateIn[i]?NOTE[crateIn[i]].c:''}}
+/* ===== 거실 시계 상자(한밤): 톱니 맞추기 ===== */
+let gearSlot=[null,null,null],gearSel=null;
+function gearSvg(R){return`<svg viewBox="0 0 30 30" shape-rendering="crispEdges"><circle cx="15" cy="15" r="${R}" fill="#b8902a" stroke="#6a4a1a" stroke-width="3" stroke-dasharray="3 2"/><circle cx="15" cy="15" r="${Math.max(2,R-5)}" fill="#ffd34d"/><circle cx="15" cy="15" r="1.5" fill="#2b1b24"/></svg>`}
+const GEARR=[5,8,12];
+function drawGearZ(c){zwall(c,'#14101a','#1c1624');zr(c,48,14,4,66,'#7a4a2f');zr(c,0,0,100,12,'#0c0810')}
+function cboxOpen(){
+  if(S.time!=='mid'){say('시계 아래에 작은 상자가 달려 있다. 지금은 닫혀 있어 열리지 않는다.');return}
+  if(S.clockBox){say('상자 안의 톱니가 조용히 돌고 있다. 태엽 키는 이미 꺼냈다.');return}
+  addNote('gear');
+  gearSlot=[null,null,null];gearSel=null;
+  const cells=[];
+  [0,1,2].forEach(i=>cells.push({id:'s'+i,x:34,y:[16,38,60][i],w:32,h:20,cls:'slot',attrs:{'data-gs':i},html:'<span class="zn">'+(i+1)+'</span>',label:`${i+1}번 축`}));
+  [0,1,2].forEach(i=>cells.push({id:'g'+i,x:[8,38,68][i],y:84,w:24,h:18,cls:'gear',attrs:{'data-g':i},html:gearSvg(GEARR[i]),label:['작은','중간','큰'][i]+' 톱니'}));
+  cells.push({id:'plate',tag:'div',x:4,y:105,w:92,h:17,cls:'cap',html:'뚜껑 글: 아래로 갈수록 큰 톱니.'});
+  Z.open({draw:drawGearZ,cells});
+  Z.tap=b=>{
+    const d=b.dataset;
+    if(d.g!==undefined){gearSel=gearSel===+d.g?null:+d.g;syncGear()}
+    else if(d.gs!==undefined){
+      const i=+d.gs;
+      if(gearSlot[i]!==null)gearSlot[i]=null;else if(gearSel!==null){gearSlot[i]=gearSel;gearSel=null}
+      syncGear();
+      if(gearSlot.every(g=>g!==null)){
+        if(gearSlot.every((g,k)=>g===k)){S.clockBox=true;S.clockKey=true;close();say('톱니가 맞물려 돌기 시작하자 상자 안에서 태엽 키가 떨어졌다. 태엽 키를 얻었다.');render()}
+        else{Z.shake();gearSlot=[null,null,null];gearSel=null;syncGear();msgTemp('톱니가 맞물리지 않고 덜그럭거렸다. 뚜껑 안쪽의 글을 다시 읽는다.')}
+      }
+    }
+  };
+  syncGear();msgTemp('톱니를 누르고 끼울 축을 누른다. 끼운 톱니를 누르면 뺀다.');
+}
+function syncGear(){
+  [0,1,2].forEach(i=>Z.set('s'+i,{html:gearSlot[i]!==null?gearSvg(GEARR[gearSlot[i]]):'<span class="zn">'+(i+1)+'</span>',cls:{filled:gearSlot[i]!==null}}));
+  [0,1,2].forEach(i=>Z.set('g'+i,{cls:{sel:gearSel===i},disabled:gearSlot.includes(i)}));
+}
 /* ===== 서랍, 오르골 ===== */
 function drawerModal(){
   if(S.drawer){say('서랍은 비어 있다. 오르골은 이미 꺼냈다.');return}
   if(!S.key){addNote('drawer');say('작은 자물쇠가 걸려 있다. 열쇠가 필요하다.');return}
-  S.drawer=true;S.orgel=true;say('열쇠가 딱 맞았다. 서랍 안에서 낡은 오르골을 꺼냈다. 가진 물건에서 오르골을 눌러 소리를 들어 보자.');render();
+  S.drawer=true;S.orgel=true;say('열쇠가 딱 맞았다. 서랍 안에서 낡은 오르골을 꺼냈다. 태엽이 풀려 있는 것 같다.');render();
 }
 function orgelURL(){
   const c=document.createElement('canvas');c.width=64;c.height=30;const x=c.getContext('2d');
@@ -762,6 +1023,10 @@ function orgelURL(){
   return c.toDataURL();
 }
 function orgelModal(){
+  if(!S.wound){
+    if(!S.clockKey){say('태엽이 다 풀려서 소리가 나지 않는다. 태엽을 감을 열쇠가 필요하다.');return}
+    S.wound=true;save();render();
+  }
   addNote('orgel');
   open(`<h2>오르골</h2><p>태엽을 감으면 네 번 소리가 난다. 음표 색과 높이를 기억해 둔다.</p><img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><div class="row"><button class="btn pri" data-act="play">태엽 감기</button></div><p class="small">소리가 나지 않으면 음표만 보아도 된다.</p>`);
 }
@@ -811,8 +1076,12 @@ function ending(){
 
 /* ===== 힌트 ===== */
 function currentPuzzle(){
+  if(S.place==='yard'&&!S.flags.shovel)return'yard';
+  if(S.place==='cellar'){if(!S.flags.boiler)return'pipe';if(!S.crate)return'bottle'}
+  if(!S.kitchen.open)return'kitchen';
   if(!S.deco)return'tree';
   if(!S.seated)return'seats';
+  if(S.orgel&&!S.clockKey)return'gear';
   if(!S.star)return'bricks';
   return'final';
 }
@@ -848,11 +1117,19 @@ document.getElementById('hintBtn').addEventListener('click',askHint);
 document.getElementById('hintBtn').innerHTML=icon('hint');document.getElementById('menuBtn').innerHTML=icon('menu');
 document.getElementById('menuBtn').addEventListener('click',()=>{if(S.ended)return;open('<h2>설정</h2><p>처음부터 다시 시작하면 지금까지의 진행과 단서 노트가 지워진다.</p><div class="row"><button class="btn pri" data-act="reset">처음부터 다시 시작</button></div>')});
 document.getElementById('mapBtn').addEventListener('click',()=>{if(!S.ended)mapModal()});
-document.getElementById('inv').addEventListener('click',e=>{if(e.target.closest('[data-item="orgel"]')&&S.orgel&&!S.ended)orgelModal()});
+document.getElementById('inv').addEventListener('click',e=>{if(S.ended)return;const it=e.target.closest('[data-item]');if(!it)return;const k=it.dataset.item;if(k==='orgel'&&S.orgel)orgelModal();else if(k==='key')msgTemp('서랍장 열쇠다. 거실의 서랍장에 맞을 것 같다.');else if(k==='key2')msgTemp('현관 열쇠다. 거실 문을 열 수 있다.');else if(k==='flour')msgTemp('고운 밀가루다. 요리에 쓸 것이다.');else if(k==='windkey')msgTemp('오르골의 태엽을 감는 열쇠다.');else if(k==='shovel')msgTemp('눈과 흙을 파낼 수 있는 삽이다.');else if(k==='egg')msgTemp('신선한 달걀이다. 어디엔가 쓸 데가 있을 것이다.')});
 function onObj(o){
   if(S.ended)return;
   S.seen[o+S.time]=1;S.seen[o]=1;
-  if(o==='clock'){const i=TIMES.findIndex(t=>t[0]===S.time);setTime(TIMES[(i+1)%3][0])}
+  if(o==='clock'){const i=TIMES.findIndex(t=>t[0]===S.time),k=TIMES[(i+1)%3][0];setTime(k);S.clockSeen[k]=true;addNote('clockhr');say(S.msg+' 시계는 '+CLOCKH[k]+'시를 가리킨다.');render()}
+  else if(o==='cbox')cboxOpen();
+  else if(o==='c_boiler')boilerOpen();
+  else if(o==='c_shelf'||o==='c_crate'){if(!S.flags.boiler)say('어두워서 아무것도 보이지 않는다. 불빛이 필요하다.');else crateOpen()}
+  else if(o==='k_cal')calOpen();
+  else if(o==='k_drawer')kdrawerOpen();
+  else if(o==='k_fridge')say('냉장고에는 우유와 달걀 칸이 있지만 텅 비어 있다.');
+  else if(o==='k_oven')say(S.recipe1?'오븐이다. 아직 쓸 재료가 모자란다.':'낡은 오븐이다. 지금은 쓸 일이 없어 보인다.');
+  else if(o==='y_snow')snowOpen();
   else if(o==='tree')treeModal();
   else if(o==='table')tableModal();
   else if(o==='drawer')drawerModal();
@@ -861,7 +1138,7 @@ function onObj(o){
   else if(o==='kdoor')goto('kitchen');
   else if(o==='k_out'||o==='y_house')goto('living',2);
   else if(o==='y_hatch')goto('cellar');
-  else if(o==='y_shed')say('헛간 문에는 자물쇠가 걸려 있다.');
+  else if(o==='y_shed')shedOpen();
   else if(o==='c_up')goto('yard');
   else if(o==='f_down')goto('living',0);
   else if(o==='f_up')goto('attic');
