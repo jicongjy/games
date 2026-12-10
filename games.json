@@ -26,5 +26,11 @@
     "description": "끝나지 않는 크리스마스 이브, 저녁과 한밤과 새벽을 오가며 할머니 집의 소원을 푸는 도트 방탈출",
     "thumbnail": "xmas-room/og.png",
     "status": "공개"
+  },
+  {
+    "title": "짝 잃은 양말 세탁소",
+    "folder": "sock-laundry",
+    "description": "서른 살 세탁기 통순이가 삼킨 양말을 짝 맞춰 주인에게 돌려주는 손그림 정리 게임",
+    "status": "공개"
   }
 ]
