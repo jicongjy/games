@@ -91,6 +91,9 @@ body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);co
 .zc.dial{font-size:24px;background:#fff4de}
 .zc.arrow{font-size:22px}
 .zc.hid{display:none}
+.zc.wallc{background:#aeb7d8;border:2px solid #3a3550;box-shadow:none;cursor:default;padding:0}
+.zc.wallc svg{width:80%;height:80%;display:block}
+.zc.slot svg,.zc.item svg{width:80%;height:80%;display:block}
 .zc.pipe{background:#fff4de;padding:0}
 .zc.pipe svg,.zc.gear svg{width:78%;height:78%;display:block}
 .zc.gear{padding:0}
@@ -168,11 +171,12 @@ const TREE_ANS=['A','B','C','D'];
 const NAMES=['할머니','아빠','엄마','누나','막내'];
 const SEAT_ANS=['할머니','아빠','엄마','누나','막내'];
 const NOTE={도:{c:'#d63a3a',f:262,h:0},미:{c:'#e6c330',f:330,h:1},솔:{c:'#3a74d6',f:392,h:2}};
-const BRICK_ANS=['도','미','솔','미'];
+const BRICK_ANS=['도','솔','미','솔']; // 오르골 멜로디. 높이를 색으로 바꿔(낮음=빨강, 중간=노랑, 높음=파랑) 벽돌을 누른다
 const HINTS={
   tree:['저녁의 트리는 맨 나무다. 다른 시간의 트리는 어떻게 생겼을까?','한밤의 트리를 눌러 장식을 자세히 본다. 위에서 아래로 순서가 있다.','빨간 동그라미, 금빛 마름모, 초록 세모, 은빛 네모. 위에서 아래 순서다.'],
   seats:['저녁에는 자리가 비어 있다. 한밤에 앉았던 사람들의 기록이 남아 있을 수도 있다.','한밤에 식탁을 눌러 메모를 읽는다. 자리 번호는 왼쪽부터 1~5번이다.','1번 할머니, 2번 아빠, 3번 엄마, 4번 누나, 5번 막내.'],
-  bricks:['서랍을 열면 소리가 나는 물건이 있다. 소리는 눈으로도 볼 수 있다.','오르골의 음표 색을 순서대로 기억한다. 벽난로는 식은 뒤에야 만질 수 있다.','새벽에 벽돌을 빨강, 노랑, 파랑, 노랑 순서로 누른다.'],
+  bricks:['오르골의 멜로디는 음의 높이로 적혀 있다. 지하실 병에서 들은 소리와 색의 짝을 떠올린다. 벽돌은 식은 벽난로 속에 있다.','낮은 소리는 빨강, 중간은 노랑, 높은 소리는 파랑이다. 오르골 음표를 순서대로 색으로 바꾼다.','빨강, 파랑, 노랑, 파랑 순서로 벽돌을 누른다. 벽돌은 같은 색이 두 개씩 있으니 어느 쪽을 눌러도 된다.'],
+  attic:['다락방의 창으로 달빛이 드는 한밤에 창을 눌러 본다. 선반 위 물건의 그림자가 벽에 비친다.','벽에 별자리 같은 표시가 세 개 있다. 막대 그림자는 병, 별 그림자는 모빌, 네모 그림자는 거울이다. 물건마다 그림자가 비치는 방향이 다르다.','선반 윗줄 왼쪽에서 두 번째에 거울, 가운데 줄 왼쪽에서 두 번째에 모빌, 가운데 줄 세 번째에 병을 놓는다.'],
   kitchen:['부엌 서랍 자물쇠는 네 자리 숫자다. 달력에 눈에 띄는 숫자가 있지만 그것이 답일까?','달력 포스트잇에 단서가 있다. 번호는 날짜가 아니라 거실 시계가 가리키는 숫자들이다.','저녁, 한밤, 새벽에 시계가 가리키는 시(時)를 차례로 이어 쓴다. 6시, 12시, 5시, 즉 6125.'],
   yard:['마당의 눈을 눌러 본다. 발자국이 보이는 시간대가 따로 있다.','큰 장화 자국만 따라간다. 작은 발자국은 다른 곳으로 향한다. 집에서 헛간까지의 방향을 읽는다.','아래, 오른쪽, 아래, 오른쪽 순서로 헛간 자물쇠를 누른다.'],
   pipe:['보일러(왼쪽)에서 난로(오른쪽 아래)까지 관이 이어져야 한다. 칸을 누르면 관이 돌아간다.','관은 왼쪽 위 칸에서 시작해 아래로 내려갔다가 오른쪽으로 가는 길 하나뿐이다. 길 밖의 칸은 신경 쓰지 않아도 된다.','첫 칸은 가로, 그다음 칸은 왼쪽에서 들어와 아래로 꺾이고, 가운데 칸은 세로, 그 아래 칸은 위에서 들어와 오른쪽으로 꺾이고, 마지막 칸은 가로다.'],
@@ -188,8 +192,8 @@ function fresh(){return{v:SAVE_V,face:1,time:'eve',
   deco:false,key:false,drawer:false,orgel:false,seated:false,star:false,starOn:false,ended:false,
   // 재설계 M3에서 쓰는 칸(M2에서 구조만 준비): 병 소리, 시계 상자, 태엽, 외투, 이름표 배치와 한밤 결과, 케이크, 초
   bottles:{lo:false,mid:false,hi:false},clockKey:false,wound:false,coat:false,seatPlaced:null,seatResult:null,cake:false,candles:false,candleLitAt:null,
-  kitchen:{open:false},recipe1:false,recipe2:false,flour:false,crate:false,clockBox:false,ornFound:{A:false,B:false,C:false,D:false},clockSeen:{eve:false,mid:false,dawn:false},shed:{open:false,egg:false},place:'living',visited:{living:1},flags:{yardKey:false,shovel:false,chimney:false,boiler:false,atticStairs:false},
-  hints:{tree:0,seats:0,bricks:0,final:0,wind:0,kitchen:0,yard:0,pipe:0,bottle:0,gear:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
+  kitchen:{open:false},attic:{done:false},album:false,tag:false,recipe1:false,recipe2:false,flour:false,crate:false,clockBox:false,ornFound:{A:false,B:false,C:false,D:false},clockSeen:{eve:false,mid:false,dawn:false},shed:{open:false,egg:false},place:'living',visited:{living:1},flags:{yardKey:false,shovel:false,chimney:false,boiler:false,atticStairs:false},
+  hints:{tree:0,seats:0,bricks:0,final:0,wind:0,kitchen:0,yard:0,pipe:0,bottle:0,gear:0,attic:0},hintsUsed:0,intro:false,notes:[],noteSeen:0,seen:{},msg:MSG0}}
 function progressOf(s){return s.time!=='eve'||!!((s.kitchen&&s.kitchen.open)||s.deco||s.key||s.drawer||s.orgel||s.seated||s.star||s.starOn||s.hintsUsed>0)}
 let LEGACY=null; // 옛 저장이 있었을 때 인트로에서 한 번 알린다
 function loadState(){
@@ -198,7 +202,7 @@ function loadState(){
   if(!o||typeof o!=='object'||Array.isArray(o)){store.set('backup:bad',j);return fresh()}
   if(o.v===SAVE_V){
     const f=fresh(),s=Object.assign(f,o);
-    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);s.flags=Object.assign(fresh().flags,o.flags);['kitchen','ornFound','clockSeen','shed'].forEach(k=>{s[k]=Object.assign(fresh()[k],o[k])});if(!s.visited||typeof s.visited!=='object')s.visited={living:1};
+    s.hints=Object.assign(fresh().hints,o.hints);s.bottles=Object.assign(fresh().bottles,o.bottles);s.flags=Object.assign(fresh().flags,o.flags);['kitchen','ornFound','clockSeen','shed','attic'].forEach(k=>{s[k]=Object.assign(fresh()[k],o[k])});if(!s.visited||typeof s.visited!=='object')s.visited={living:1};
     if(!Array.isArray(s.notes))s.notes=[];if(!s.seen||typeof s.seen!=='object')s.seen={};if(![0,1,2].includes(s.face))s.face=1;
     return s;
   }
@@ -401,6 +405,8 @@ function drawFireIn(t,f){
   R(0,96,W,29,'#26211f');for(let i=0;i<30;i++)P((i*29)%W,98+((i*7)%24),'#3a3331');
   R(72,92,56,6,'#3b3b44');R(76,89,48,3,'#9a9aa3');
   R(72,106,56,14,'#e8b98a');R(72,106,56,2,'#fff4de');
+  for(let r=0;r<2;r++)for(let c=0;c<3;c++){const col=S.star?'#0c0807':[['#d63a3a','#3a74d6','#e6c330'],['#e6c330','#d63a3a','#3a74d6']][r][c];R(123+c*5,60+r*9,4,8,col)}
+  if(S.star)R(123,60,15,17,'#0c0807');
 }
 function drawAttic(t,f){
   const pal=PAL[t];
@@ -421,8 +427,8 @@ const PLACES={
   kitchen:{name:'부엌',faces:1,live:true,draw:drawKitchen},
   yard:{name:'마당',faces:1,live:true,draw:drawYard},
   cellar:{name:'지하실',faces:1,live:true,draw:drawCellar},
-  fire:{name:'벽난로 속',faces:1,live:false,draw:drawFireIn},
-  attic:{name:'다락방',faces:1,live:false,draw:drawAttic}
+  fire:{name:'벽난로 속',faces:1,live:true,draw:drawFireIn},
+  attic:{name:'다락방',faces:1,live:true,draw:drawAttic}
 };
 const ORDER=['living','kitchen','yard','cellar','fire','attic'];
 // ?dev=1: 아직 열지 않은 장소의 출입구를 보인다(잠금은 그대로). ?dev=2: 잠금도 무시한다. 개발 확인용이다.
@@ -433,7 +439,7 @@ function lockMsg(id){ // null이면 들어갈 수 있다
   if(id==='yard'&&!S.flags.yardKey)return'문은 굳게 닫혀 있다. 밖에서 눈 밟는 소리가 들린다.';
   if(id==='cellar'&&!S.flags.shovel)return'해치가 눈에 덮여 열리지 않는다.';
   if(id==='fire'&&!RULES.fireTouchable(S.time))return RULES.fire(S.time)==='blaze'?'불길이 거세다. 가까이 갈 수 없다.':'아직 잔불이 남아 뜨겁다. 손을 댈 수 없다.';
-  if(id==='attic'&&!S.flags.chimney)return'굴뚝 위로는 아직 올라갈 수 없다.';
+  if(id==='attic'&&!S.flags.chimney)return'굴뚝 위가 막혀 있다. 아래 벽을 먼저 살펴보자.';
   return null;
 }
 const EXITTO={kdoor:'kitchen',door:'yard',y_hatch:'cellar',f_up:'attic'};
@@ -442,11 +448,11 @@ const HITS={
   kitchen:[['k_out',[124,38,14,52]],['k_cal',[80,30,10,14]],['k_oven',[102,74,18,16]],['k_drawer',[76,70,23,22]],['k_fridge',[62,34,14,58]]],
   yard:[['y_house',[62,42,16,32]],['y_hatch',[84,92,26,16]],['y_shed',[116,54,18,22]],['y_snow',[61,78,78,30]]],
   cellar:[['c_up',[122,22,16,70]],['c_boiler',[62,44,22,46]],['c_shelf',[90,46,32,22]],['c_crate',[90,78,34,16]]],
-  fire:[['f_down',[72,98,56,24]],['f_up',[80,4,40,36]]],
-  attic:[['a_down',[110,94,28,26]]]
+  fire:[['f_down',[72,98,56,24]],['f_up',[80,4,40,36]],['f_bricks',[122,58,17,30]]],
+  attic:[['a_down',[110,94,28,26]],['a_window',[87,47,26,26]]]
 };
 function hitList(){return HITS[S.place].filter(([k])=>k!=='kdoor'||isLive('kitchen'))}
-const SPK={cbox:[113,21],c_boiler:[73,66],c_shelf:[106,56],c_crate:[107,86],k_cal:[85,36],k_drawer:[100,80],k_oven:[111,82],k_fridge:[69,60],y_snow:[75,90],y_shed:[125,64],clock:[119,3],tree:[79,43],fire:[27,63],drawer:[158,72],table:[105,98],door:[190,50],kdoor:[153,40]};
+const SPK={f_bricks:[130,72],f_up:[100,20],a_window:[100,60],cbox:[113,21],c_boiler:[73,66],c_shelf:[106,56],c_crate:[107,86],k_cal:[85,36],k_drawer:[100,80],k_oven:[111,82],k_fridge:[69,60],y_snow:[75,90],y_shed:[125,64],clock:[119,3],tree:[79,43],fire:[27,63],drawer:[158,72],table:[105,98],door:[190,50],kdoor:[153,40]};
 let peekUntil=0;
 function peekOn(){return Date.now()<peekUntil}
 function peekWant(k){ // "누를 곳 보기"에서 표시할 곳(평소에는 반짝임을 쓰지 않는다)
@@ -464,6 +470,8 @@ function peekWant(k){ // "누를 곳 보기"에서 표시할 곳(평소에는 �
   if(k==='c_shelf')return S.flags.boiler&&!S.crate&&sn('c_shelf');
   if(k==='c_crate')return S.flags.boiler&&!S.crate&&S.bottles.lo&&S.bottles.mid&&S.bottles.hi;
   if(k==='cbox')return !S.clockBox&&t==='mid'&&sn('cbox'+t);
+  if(k==='f_bricks')return !S.star&&sn('f_bricks');
+  if(k==='a_window')return t==='mid'&&!S.attic.done;
   if(k==='k_fridge'||k==='k_oven')return false;
   if(EXITTO[k]){const to=EXITTO[k];return isLive(to)&&!S.visited[to]&&!lockMsg(to)}
   return false;
@@ -612,11 +620,12 @@ const NOTES={
   crate:{title:'상자 앞 종이',body:()=>'<div class="row">'+CRATE_ANS.map(n=>`<span style="display:inline-block;width:28px;height:28px;border:3px solid #000;background:${NOTE[n].c}"></span>`).join('')+'</div><p>상자 앞에 붙은 색 칸 종이다.</p>',done:()=>S.crate},
   recipe2:{title:'찢어진 레시피 ②',body:()=>'<p>레시피의 나머지 반쪽. ①과 이어 붙여야 전체가 읽힐 것 같다.</p>',done:()=>false},
   gear:{title:'시계 상자',body:()=>'<p>한밤에만 열리는 시계 아래의 작은 상자. 톱니 세 개를 끼우는 축이 있고, 뚜껑 안쪽에 글이 새겨져 있다: "아래로 갈수록 큰 톱니."</p>',done:()=>S.clockBox},
+  album:{title:'다락방 선반의 별자리',body:()=>'<p>다락방 벽에 별자리 같은 표시가 세 개 있다. 달빛이 드는 한밤에는 선반 위 물건의 그림자가 벽에 비친다.</p>',done:()=>S.attic.done},
   loop:{title:'이상한 시계',body:()=>'<p>시계를 돌리면 <b>저녁, 한밤, 새벽</b>의 거실을 오갈 수 있다.</p><p>시간이 되돌아가도 이 노트는 그대로 남는다.</p>',done:()=>false},
   tree:{title:'한밤의 트리 장식',body:()=>'<div class="row">'+TREE_ANS.map(id=>ornImg(id,40)).join('')+'</div><p>위에서 아래로 걸려 있다. 꼭대기는 비어 있다.</p><p class="small">'+TREE_ANS.map(id=>ORN[id].name).join(' → ')+'</p>',done:()=>S.deco},
   drawer:{title:'잠긴 서랍장',body:()=>'<p>작은 자물쇠가 걸려 있다. 열쇠가 필요하다.</p>',done:()=>S.drawer},
   memo:{title:'식탁 위 자리 메모',body:()=>'<p>자리는 왼쪽부터 1~5번, 1번이 벽난로 쪽.<br>· 1번 자리에는 할머니.<br>· 아빠는 할머니 바로 옆.<br>· 엄마는 아빠 바로 옆, 할머니 반대쪽.<br>· 5번은 창가 자리, 올해는 비어 있다.<br>· 누나는 5번 바로 옆.</p>',done:()=>S.seated},
-  orgel:{title:'오르골의 멜로디',body:()=>`<img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><p>음표의 색과 높이를 순서대로 본다.</p>`,done:()=>S.star},
+  orgel:{title:'오르골의 멜로디',body:()=>`<img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><p>음표의 높이를 순서대로 본다.</p>`,done:()=>S.star},
   fire:{title:'벽난로',body:()=>'<p>저녁에는 불길이 거세다. 한밤에는 잔불이 남는다. 새벽에는 식어서 재만 남는다.</p>',done:()=>S.star},
   bricks:{title:'식은 벽난로의 벽돌',body:()=>'<div class="row">'+['도','미','솔'].map(n=>`<span style="display:inline-block;width:34px;height:22px;border:3px solid #000;background:${NOTE[n].c}"></span>`).join('')+'</div><p>색이 있는 벽돌은 세 개, 누르는 횟수는 네 번이다.</p>',done:()=>S.star}
 };
@@ -1019,7 +1028,7 @@ function orgelURL(){
   x.fillStyle='#fffbe8';x.fillRect(0,0,64,30);
   x.fillStyle='#b9a07a';[8,14,20].forEach(y=>x.fillRect(2,y,60,1));
   BRICK_ANS.forEach((n,i)=>{const d=NOTE[n],cx=10+i*14,cy=24-d.h*6;
-    SH.circle.forEach((row,j)=>{for(let k=0;k<7;k++){const ch=row[k];if(ch==='.')continue;x.fillStyle=ch==='o'?'#2b1b24':ch==='w'?'#fff':d.c;x.fillRect(cx-3+k,cy-3+j,1,1)}})});
+    SH.circle.forEach((row,j)=>{for(let k=0;k<7;k++){const ch=row[k];if(ch==='.')continue;x.fillStyle=ch==='o'?'#2b1b24':ch==='w'?'#fff':'#2b1b24';x.fillRect(cx-3+k,cy-3+j,1,1)}})});
   return c.toDataURL();
 }
 function orgelModal(){
@@ -1028,7 +1037,7 @@ function orgelModal(){
     S.wound=true;save();render();
   }
   addNote('orgel');
-  open(`<h2>오르골</h2><p>태엽을 감으면 네 번 소리가 난다. 음표 색과 높이를 기억해 둔다.</p><img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><div class="row"><button class="btn pri" data-act="play">태엽 감기</button></div><p class="small">소리가 나지 않으면 음표만 보아도 된다.</p>`);
+  open(`<h2>오르골</h2><p>태엽을 감으면 네 번 소리가 난다. 음표의 높이를 순서대로 기억해 둔다.</p><img class="px" src="${orgelURL()}" style="width:100%;border:3px solid #000" alt="오르골 음표"><div class="row"><button class="btn pri" data-act="play">태엽 감기</button></div><p class="small">소리가 나지 않으면 음표만 보아도 된다.</p>`);
 }
 function playNotes(seq){
   try{
@@ -1038,6 +1047,63 @@ function playNotes(seq){
   }catch(e){}
 }
 
+/* ===== 다락방: 달빛 그림자 배치 ===== */
+const AITEMS=[{n:'병',shift:[1,0],tgt:[3,1],shape:'bar'},{n:'모빌',shift:[0,1],tgt:[1,2],shape:'star'},{n:'거울',shift:[-1,0],tgt:[0,0],shape:'sq'}];
+let shelfPos=[null,null,null],itemSel=null;
+function shapeSvg(shape,fill,stroke){
+  const g=shape==='bar'?'<rect x="11" y="3" width="8" height="24"':shape==='sq'?'<rect x="6" y="6" width="18" height="18"':'<polygon points="15,2 18,11 28,11 20,17 23,27 15,21 7,27 10,17 2,11 12,11"';
+  return`<svg viewBox="0 0 30 30" shape-rendering="crispEdges">${g} fill="${fill}" stroke="${stroke}" stroke-width="2"${shape==='bar'||shape==='sq'?'':''}/></svg>`;
+}
+function itemSvg(i){
+  const a=['<svg viewBox="0 0 30 30" shape-rendering="crispEdges"><rect x="12" y="3" width="6" height="5" fill="#8fb7c8"/><rect x="9" y="8" width="12" height="19" fill="#5d97b0" stroke="#2b1b24" stroke-width="2"/></svg>',
+  '<svg viewBox="0 0 30 30" shape-rendering="crispEdges"><rect x="14" y="0" width="2" height="8" fill="#c9b38a"/><polygon points="15,6 18,14 27,14 20,19 23,27 15,22 7,27 10,19 3,14 12,14" fill="#ffd34d" stroke="#2b1b24" stroke-width="2"/></svg>',
+  '<svg viewBox="0 0 30 30" shape-rendering="crispEdges"><rect x="6" y="3" width="18" height="24" fill="#cfe6f5" stroke="#8a97a0" stroke-width="3"/><rect x="10" y="7" width="3" height="8" fill="#fff"/></svg>'];
+  return a[i];
+}
+function drawAtticZ(c){zwall(c,'#2a1f33','#33263d');zr(c,0,0,100,13,'#0c0810');zr(c,2,61,96,2,'#7a4a2f');zr(c,2,109,96,2,'#7a4a2f')}
+function wallHtml(col,row){
+  const sh=S.time==='mid'?AITEMS.findIndex((it,i)=>shelfPos[i]&&shelfPos[i][0]+it.shift[0]===col&&shelfPos[i][1]+it.shift[1]===row):-1;
+  if(sh>=0)return shapeSvg(AITEMS[sh].shape,'#14101a','#ffd34d');
+  const t=AITEMS.find(it=>it.tgt[0]===col&&it.tgt[1]===row);
+  return t?shapeSvg(t.shape,'none','#ffd34d'):'';
+}
+function atticOpen(){
+  if(S.attic.done){say('선반 위 물건의 그림자가 벽의 별자리와 딱 맞는다. 더 만질 것은 없다.');return}
+  addNote('album');shelfPos=[null,null,null];itemSel=null;
+  const cells=[];
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+    cells.push({id:'w'+c+r,tag:'div',x:4+c*23,y:16+r*15,w:21,h:13,cls:'wallc',html:wallHtml(c,r)});
+    cells.push({id:'h'+c+r,x:4+c*23,y:65+r*15,w:21,h:13,cls:'slot',attrs:{'data-sc':c,'data-sr':r},label:`선반 ${r+1}줄 ${c+1}칸`});
+  }
+  AITEMS.forEach((it,i)=>cells.push({id:'i'+i,x:[8,38,68][i],y:111,w:24,h:12,cls:'item',attrs:{'data-ai':i},html:itemSvg(i),label:it.n}));
+  Z.open({draw:drawAtticZ,cells});
+  Z.tap=b=>{
+    const d=b.dataset;
+    if(d.ai!==undefined){itemSel=itemSel===+d.ai?null:+d.ai;syncAttic()}
+    else if(d.sc!==undefined){
+      const c=+d.sc,r=+d.sr,at=shelfPos.findIndex(p=>p&&p[0]===c&&p[1]===r);
+      if(at>=0)shelfPos[at]=null;else if(itemSel!==null){shelfPos[itemSel]=[c,r];itemSel=null}
+      syncAttic();atticCheck();
+    }
+  };
+  syncAttic();msgTemp(S.time==='mid'?'달빛이 창으로 든다. 물건을 누르고 놓을 칸을 누른다. 놓은 물건을 누르면 뺀다.':'달빛이 없어 그림자가 생기지 않는다. 물건을 누르고 놓을 칸을 누른다.');
+}
+function syncAttic(){
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+    Z.set('w'+c+r,{html:wallHtml(c,r)});
+    const at=shelfPos.findIndex(p=>p&&p[0]===c&&p[1]===r);
+    Z.set('h'+c+r,{html:at>=0?itemSvg(at):'',cls:{filled:at>=0}});
+  }
+  AITEMS.forEach((it,i)=>Z.set('i'+i,{cls:{sel:itemSel===i},disabled:!!shelfPos[i]}));
+}
+function atticCheck(){
+  if(shelfPos.some(p=>!p))return;
+  if(S.time!=='mid'){msgTemp('달빛이 없어 그림자가 보이지 않는다. 한밤에 다시 살펴보자.');return}
+  if(AITEMS.every((it,i)=>shelfPos[i][0]+it.shift[0]===it.tgt[0]&&shelfPos[i][1]+it.shift[1]===it.tgt[1])){
+    S.attic.done=true;S.ornFound.B=true;S.album=true;S.tag=true;addNote('album');close();
+    say('그림자가 별자리와 겹치자 벽 한쪽이 열렸다. 금빛 마름모 장식, 가족 앨범, 막내의 이름표를 꺼냈다.');render();
+  }else{Z.shake();msgTemp('그림자가 별자리와 어긋난다. 물건마다 그림자가 비치는 방향이 다르다.')}
+}
 /* ===== 벽난로 벽돌 ===== */
 let brickIn=[];
 function fireModal(){
@@ -1049,20 +1115,20 @@ function fireModal(){
 function bricksOpen(){
   brickIn=[];
   const cells=[];
-  [['도',6],['미',37],['솔',68]].forEach(([n,x])=>cells.push({id:'b'+n,x,y:58,w:26,h:18,cls:'brick',bg:NOTE[n].c,attrs:{'data-brick':n},label:n+' 벽돌'}));
+  [['도','솔','미'],['미','도','솔']].forEach((row,r)=>row.forEach((n,c)=>cells.push({id:'b'+r+c,x:[8,37,66][c],y:[46,70][r],w:26,h:20,cls:'brick',bg:NOTE[n].c,attrs:{'data-brick':n},label:'벽돌'})));
   for(let i=0;i<4;i++)cells.push({id:'pip'+i,tag:'div',x:[25,37,49,61][i],y:22,w:8,h:8,cls:'pip'});
   Z.open({draw:drawBricksZ,cells});
   Z.tap=b=>{if(b.dataset.brick){brickIn.push(b.dataset.brick);playNotes([b.dataset.brick]);syncBricks();brickCheck()}};
-  syncBricks();msgTemp('재가 식어 만질 수 있다. 색이 있는 벽돌 세 개를 네 번 눌러야 한다.');
+  syncBricks();msgTemp('벽 한쪽에 색 벽돌 여섯 개가 박혀 있다. 눌러 보면 소리가 난다.');
 }
 function syncBricks(){for(let i=0;i<4;i++)Z.set('pip'+i,{cls:{on:i<brickIn.length}})}
 function brickCheck(){
   if(brickIn.length<4)return;
   if(brickIn.every((n,i)=>n===BRICK_ANS[i])){
-    playNotes(BRICK_ANS);S.star=true;close();say('벽돌이 오르골과 같은 멜로디를 내자 벽 안쪽에서 별 장식이 굴러 나왔다. 별 장식을 얻었다.');render();
+    playNotes(BRICK_ANS);S.star=true;S.flags.chimney=true;close();say('벽돌이 오르골과 같은 멜로디를 내자 벽 안쪽에서 별 장식이 굴러 나왔다. 별 장식을 얻었다. 위쪽 굴뚝이 뚫린 것 같다.');render();
   }else{
     Z.shake();brickIn=[];syncBricks();
-    msgTemp('벽돌이 잠깐 울리다 조용해졌다. 오르골의 음표 색 순서를 다시 확인한다.');
+    msgTemp('벽돌이 잠깐 울리다 조용해졌다. 오르골의 멜로디를 다시 떠올린다.');
   }
 }
 
@@ -1077,6 +1143,7 @@ function ending(){
 /* ===== 힌트 ===== */
 function currentPuzzle(){
   if(S.place==='yard'&&!S.flags.shovel)return'yard';
+  if(S.place==='attic'&&!S.attic.done)return'attic';
   if(S.place==='cellar'){if(!S.flags.boiler)return'pipe';if(!S.crate)return'bottle'}
   if(!S.kitchen.open)return'kitchen';
   if(!S.deco)return'tree';
@@ -1142,6 +1209,8 @@ function onObj(o){
   else if(o==='c_up')goto('yard');
   else if(o==='f_down')goto('living',0);
   else if(o==='f_up')goto('attic');
+  else if(o==='f_bricks'){if(S.star)say('벽돌 하나가 빠져 있다. 별 장식을 꺼낸 자리다.');else{addNote('bricks');bricksOpen()}}
+  else if(o==='a_window')atticOpen();
   else if(o==='a_down')goto('fire');
 }
 cv.addEventListener('click',e=>{if(swiped){swiped=false;return}const o=hitTest(e);if(o)onObj(o)});
